@@ -262,9 +262,8 @@
 
         <!-- Primary Go CTA + Secondary Demo Button -->
         <div class="space-y-2.5 pt-1">
-          <!-- RED Go Button -->
           <button id="btn-analyze" type="button"
-            class="nb-btn w-full min-h-[52px] bg-red-500 hover:bg-red-400 text-white font-extrabold text-lg tracking-tight py-3">
+            class="nb-btn w-full min-h-[52px] bg-[#22C55E] hover:bg-green-400 text-black font-extrabold text-lg tracking-tight py-3">
             Go →
           </button>
           <button id="btn-demo-route" type="button"
@@ -308,254 +307,262 @@
       </div>
     </section>
 
-    <!-- ==================== ALL DETAILS (AUTO-SHOWN AFTER GO — NO TOGGLE) ==================== -->
+    <!-- ==================== DETAILS SECTION (SHOWN AUTOMATICALLY AFTER GO) ==================== -->
     <section id="details-wrapper" class="hidden space-y-4">
+      <button id="btn-toggle-details" type="button" aria-expanded="true"
+        class="nb-btn w-full min-h-[48px] bg-white hover:bg-[#FFFBEB] px-4 py-3 flex items-center justify-between text-base font-bold">
+        <span>Details — Vehicle View, Timeline, Map &amp; Weather</span>
+        <span id="details-chevron" class="text-lg font-bold" aria-hidden="true">▾</span>
+      </button>
 
-      <!-- 1. ANIMATED VEHICLE DIAGRAM & PLAYBACK -->
-      <div id="diagram-card" class="nb-card bg-white p-4 space-y-3">
-        <div class="flex items-center justify-between gap-2 flex-wrap">
-          <h3 id="diagram-title" class="text-base font-bold">Vehicle Sun &amp; Shade View</h3>
-          <span id="diagram-time-label" class="text-sm font-semibold bg-black text-white px-2.5 py-1">
-            Preview
-          </span>
-        </div>
+      <div id="details-content" class="space-y-4">
 
-        <div id="player-controls" class="hidden bg-slate-100 border-2 border-black p-3 space-y-2.5">
-          <div class="flex items-center justify-between gap-2">
-            <button id="btn-play-toggle" type="button"
-              class="nb-btn min-h-[44px] bg-[#FACC15] text-black font-bold text-sm px-4">
-              ▶ Play
-            </button>
-            <span id="player-time-readout" class="text-sm font-semibold tabular-nums">
-              0% • --:--
+        <!-- 1. ANIMATED VEHICLE DIAGRAM & PLAYBACK -->
+        <div id="diagram-card" class="nb-card bg-white p-4 space-y-3">
+          <div class="flex items-center justify-between gap-2 flex-wrap">
+            <h3 id="diagram-title" class="text-base font-bold">Vehicle Sun &amp; Shade View</h3>
+            <span id="diagram-time-label" class="text-sm font-semibold bg-black text-white px-2.5 py-1">
+              Preview
             </span>
-            <button id="btn-speed-toggle" type="button" aria-label="Change playback speed"
-              class="min-h-[44px] min-w-[48px] border-2 border-black bg-white text-black font-bold text-sm px-3">
-              1x
-            </button>
           </div>
-          <input id="player-scrubber" type="range" min="0" max="100" value="0" aria-label="Trip playback progress" class="nb-slider w-full" />
-          <div id="player-road-name" class="text-sm font-medium text-black/80 truncate">
-            Press Play to animate your trip
+
+          <div id="player-controls" class="hidden bg-slate-100 border-2 border-black p-3 space-y-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <button id="btn-play-toggle" type="button"
+                class="nb-btn min-h-[44px] bg-[#FACC15] text-black font-bold text-sm px-4">
+                ▶ Play
+              </button>
+              <span id="player-time-readout" class="text-sm font-semibold tabular-nums">
+                0% • --:--
+              </span>
+              <button id="btn-speed-toggle" type="button" aria-label="Change playback speed"
+                class="min-h-[44px] min-w-[48px] border-2 border-black bg-white text-black font-bold text-sm px-3">
+                1x
+              </button>
+            </div>
+            <input id="player-scrubber" type="range" min="0" max="100" value="0" aria-label="Trip playback progress" class="nb-slider w-full" />
+            <div id="player-road-name" class="text-sm font-medium text-black/80 truncate">
+              Press Play to animate your trip
+            </div>
+          </div>
+
+          <!-- Top-Down SVG (Car / Bus / Train) with SUN & SHADE text labels -->
+          <div class="flex justify-center py-1">
+            <svg id="vehicle-svg" viewBox="0 0 320 320" class="w-full max-w-[310px] h-auto select-none" aria-label="Top-down vehicle sun and shade diagram">
+              <circle cx="160" cy="160" r="130" fill="none" stroke="#000000" stroke-width="2" stroke-dasharray="6 6" opacity="0.28" />
+
+              <text x="160" y="17" text-anchor="middle" font-size="12" font-weight="800" fill="#000">▲ FRONT</text>
+              <text x="160" y="311" text-anchor="middle" font-size="11" font-weight="700" fill="#555">REAR</text>
+              <text x="13" y="164" text-anchor="middle" font-size="12" font-weight="800" fill="#000">L</text>
+              <text x="307" y="164" text-anchor="middle" font-size="12" font-weight="800" fill="#000">R</text>
+
+              <!-- Train Railway Tracks -->
+              <g id="svg-train-tracks" class="hidden">
+                <line x1="126" y1="38" x2="126" y2="282" stroke="#475569" stroke-width="4" />
+                <line x1="194" y1="38" x2="194" y2="282" stroke="#475569" stroke-width="4" />
+                <g id="svg-track-ties" class="animate-tracks tracks-paused" stroke="#000000" stroke-width="3">
+                  <line x1="114" y1="48" x2="206" y2="48" />
+                  <line x1="114" y1="70" x2="206" y2="70" />
+                  <line x1="114" y1="92" x2="206" y2="92" />
+                  <line x1="114" y1="114" x2="206" y2="114" />
+                  <line x1="114" y1="136" x2="206" y2="136" />
+                  <line x1="114" y1="158" x2="206" y2="158" />
+                  <line x1="114" y1="180" x2="206" y2="180" />
+                  <line x1="114" y1="202" x2="206" y2="202" />
+                  <line x1="114" y1="224" x2="206" y2="224" />
+                  <line x1="114" y1="246" x2="206" y2="246" />
+                  <line x1="114" y1="268" x2="206" y2="268" />
+                </g>
+              </g>
+
+              <!-- Animated Sunbeams -->
+              <g id="svg-sun-rays">
+                <line class="animate-sunbeam" x1="160" y1="30" x2="160" y2="72" stroke="#F97316" stroke-width="4" stroke-dasharray="6 6" />
+                <line class="animate-sunbeam" x1="138" y1="38" x2="147" y2="74" stroke="#F97316" stroke-width="3" stroke-dasharray="6 6" />
+                <line class="animate-sunbeam" x1="182" y1="38" x2="173" y2="74" stroke="#F97316" stroke-width="3" stroke-dasharray="6 6" />
+              </g>
+
+              <!-- BUS SHAPE -->
+              <g id="shape-bus">
+                <rect x="106" y="76" width="114" height="174" rx="18" fill="#000000" />
+                <rect x="102" y="72" width="116" height="176" rx="18" fill="#FFFFFF" stroke="#000000" stroke-width="3.5" />
+                <path d="M 110 92 Q 160 76 210 92 L 204 108 Q 160 98 116 108 Z" fill="#CBD5E1" stroke="#000000" stroke-width="2.5" />
+                <polygon points="160,55 151,70 169,70" fill="#000000" />
+                <rect class="zone-left" x="108" y="113" width="46" height="123" rx="8" fill="#E2E8F0" stroke="#000000" stroke-width="2" />
+                <g class="seats-left" stroke="#000000" stroke-width="2">
+                  <rect x="114" y="120" width="34" height="20" rx="4" fill="#CBD5E1" />
+                  <rect x="114" y="147" width="34" height="20" rx="4" fill="#CBD5E1" />
+                  <rect x="114" y="174" width="34" height="20" rx="4" fill="#CBD5E1" />
+                  <rect x="114" y="201" width="34" height="20" rx="4" fill="#CBD5E1" />
+                </g>
+                <text class="seat-label-left" x="131" y="162" text-anchor="middle" font-size="10" font-weight="900" fill="#000">--</text>
+                <text class="seat-label-left" x="131" y="215" text-anchor="middle" font-size="10" font-weight="900" fill="#000">--</text>
+
+                <line x1="160" y1="114" x2="160" y2="234" stroke="#000000" stroke-width="1.5" stroke-dasharray="3 3" opacity="0.4" />
+
+                <rect class="zone-right" x="166" y="113" width="46" height="123" rx="8" fill="#E2E8F0" stroke="#000000" stroke-width="2" />
+                <g class="seats-right" stroke="#000000" stroke-width="2">
+                  <rect x="172" y="120" width="34" height="20" rx="4" fill="#CBD5E1" />
+                  <rect x="172" y="147" width="34" height="20" rx="4" fill="#CBD5E1" />
+                  <rect x="172" y="174" width="34" height="20" rx="4" fill="#CBD5E1" />
+                  <rect x="172" y="201" width="34" height="20" rx="4" fill="#CBD5E1" />
+                </g>
+                <text class="seat-label-right" x="189" y="162" text-anchor="middle" font-size="10" font-weight="900" fill="#000">--</text>
+                <text class="seat-label-right" x="189" y="215" text-anchor="middle" font-size="10" font-weight="900" fill="#000">--</text>
+
+                <text x="131" y="233" text-anchor="middle" font-size="9" font-weight="800" fill="#000">LEFT</text>
+                <text x="189" y="233" text-anchor="middle" font-size="9" font-weight="800" fill="#000">RIGHT</text>
+                <rect x="122" y="238" width="76" height="5" rx="2" fill="#94A3B8" stroke="#000000" stroke-width="1.5" />
+              </g>
+
+              <!-- CAR SHAPE -->
+              <g id="shape-car" class="hidden">
+                <rect x="96" y="126" width="14" height="8" rx="3" fill="#000000" />
+                <rect x="210" y="126" width="14" height="8" rx="3" fill="#000000" />
+                <rect x="112" y="80" width="102" height="164" rx="26" fill="#000000" />
+                <rect x="108" y="76" width="104" height="164" rx="26" fill="#FFFFFF" stroke="#000000" stroke-width="3.5" />
+                <ellipse cx="126" cy="84" rx="8" ry="4" fill="#FACC15" stroke="#000" stroke-width="1.5" />
+                <ellipse cx="194" cy="84" rx="8" ry="4" fill="#FACC15" stroke="#000" stroke-width="1.5" />
+                <polygon points="160,55 151,70 169,70" fill="#000000" />
+                <path d="M 118 112 Q 160 98 202 112 L 196 130 Q 160 122 124 130 Z" fill="#CBD5E1" stroke="#000000" stroke-width="2.5" />
+
+                <rect class="zone-left" x="114" y="134" width="44" height="84" rx="10" fill="#E2E8F0" stroke="#000000" stroke-width="2" />
+                <g class="seats-left" stroke="#000000" stroke-width="2">
+                  <rect x="119" y="140" width="34" height="28" rx="6" fill="#CBD5E1" />
+                  <rect x="119" y="175" width="34" height="28" rx="6" fill="#CBD5E1" />
+                </g>
+                <text class="seat-label-left" x="136" y="158" text-anchor="middle" font-size="9.5" font-weight="900" fill="#000">--</text>
+                <text class="seat-label-left" x="136" y="193" text-anchor="middle" font-size="9.5" font-weight="900" fill="#000">--</text>
+
+                <rect class="zone-right" x="162" y="134" width="44" height="84" rx="10" fill="#E2E8F0" stroke="#000000" stroke-width="2" />
+                <g class="seats-right" stroke="#000000" stroke-width="2">
+                  <rect x="167" y="140" width="34" height="28" rx="6" fill="#CBD5E1" />
+                  <rect x="167" y="175" width="34" height="28" rx="6" fill="#CBD5E1" />
+                </g>
+                <text class="seat-label-right" x="184" y="158" text-anchor="middle" font-size="9.5" font-weight="900" fill="#000">--</text>
+                <text class="seat-label-right" x="184" y="193" text-anchor="middle" font-size="9.5" font-weight="900" fill="#000">--</text>
+
+                <text x="136" y="214" text-anchor="middle" font-size="8.5" font-weight="800" fill="#000">LEFT</text>
+                <text x="184" y="214" text-anchor="middle" font-size="8.5" font-weight="800" fill="#000">RIGHT</text>
+                <path d="M 124 222 Q 160 228 196 222 L 192 232 Q 160 236 128 232 Z" fill="#94A3B8" stroke="#000000" stroke-width="2" />
+              </g>
+
+              <!-- TRAIN SHAPE -->
+              <g id="shape-train" class="hidden">
+                <path d="M 118 258 L 118 118 Q 118 68 164 60 Q 210 68 210 118 L 210 258 Z" fill="#000000" />
+                <path d="M 114 254 L 114 114 Q 114 64 160 56 Q 206 64 206 114 L 206 254 Z" fill="#FFFFFF" stroke="#000000" stroke-width="3.5" />
+                <path d="M 126 106 Q 160 72 194 106 L 188 118 Q 160 102 132 118 Z" fill="#334155" stroke="#000000" stroke-width="2.5" />
+                <polygon points="160,40 151,52 169,52" fill="#000000" />
+
+                <rect class="zone-left" x="119" y="124" width="38" height="122" rx="6" fill="#E2E8F0" stroke="#000000" stroke-width="2" />
+                <g class="seats-left" stroke="#000000" stroke-width="2">
+                  <rect x="123" y="130" width="30" height="19" rx="3" fill="#CBD5E1" />
+                  <rect x="123" y="155" width="30" height="19" rx="3" fill="#CBD5E1" />
+                  <rect x="123" y="180" width="30" height="19" rx="3" fill="#CBD5E1" />
+                  <rect x="123" y="205" width="30" height="19" rx="3" fill="#CBD5E1" />
+                </g>
+                <text class="seat-label-left" x="138" y="168" text-anchor="middle" font-size="8.5" font-weight="900" fill="#000">--</text>
+                <text class="seat-label-left" x="138" y="218" text-anchor="middle" font-size="8.5" font-weight="900" fill="#000">--</text>
+
+                <line x1="160" y1="125" x2="160" y2="245" stroke="#000000" stroke-width="1.5" stroke-dasharray="3 3" opacity="0.4" />
+
+                <rect class="zone-right" x="163" y="124" width="38" height="122" rx="6" fill="#E2E8F0" stroke="#000000" stroke-width="2" />
+                <g class="seats-right" stroke="#000000" stroke-width="2">
+                  <rect x="167" y="130" width="30" height="19" rx="3" fill="#CBD5E1" />
+                  <rect x="167" y="155" width="30" height="19" rx="3" fill="#CBD5E1" />
+                  <rect x="167" y="180" width="30" height="19" rx="3" fill="#CBD5E1" />
+                  <rect x="167" y="205" width="30" height="19" rx="3" fill="#CBD5E1" />
+                </g>
+                <text class="seat-label-right" x="182" y="168" text-anchor="middle" font-size="8.5" font-weight="900" fill="#000">--</text>
+                <text class="seat-label-right" x="182" y="218" text-anchor="middle" font-size="8.5" font-weight="900" fill="#000">--</text>
+
+                <text x="138" y="239" text-anchor="middle" font-size="8.5" font-weight="800" fill="#000">LEFT</text>
+                <text x="182" y="239" text-anchor="middle" font-size="8.5" font-weight="800" fill="#000">RIGHT</text>
+                <rect x="142" y="254" width="36" height="8" fill="#64748B" stroke="#000" stroke-width="2" />
+              </g>
+
+              <!-- Orbiting Sun / Moon Group -->
+              <g id="svg-celestial" transform="translate(160, 30)">
+                <g class="animate-sun-pulse">
+                  <circle id="svg-sun-halo" cx="0" cy="0" r="20" fill="#FACC15" stroke="#000000" stroke-width="2.5" />
+                  <circle id="svg-sun-core" cx="0" cy="0" r="12" fill="#F97316" stroke="#000000" stroke-width="2" />
+                </g>
+                <path id="svg-moon-icon" d="M -5 -10 A 11 11 0 1 0 10 5 A 8 8 0 1 1 -5 -10 Z" fill="#E2E8F0" stroke="#000000" stroke-width="2" class="hidden" />
+                <g id="svg-cloud-cover" class="hidden animate-cloud">
+                  <path d="M -18 10 Q -24 10 -24 4 Q -24 -2 -17 -3 Q -14 -11 -4 -10 Q 5 -14 11 -6 Q 19 -6 19 2 Q 19 10 11 10 Z"
+                    fill="#FFFFFF" stroke="#000000" stroke-width="2.2" opacity="0.95" />
+                </g>
+              </g>
+            </svg>
+          </div>
+
+          <div class="flex items-center justify-center gap-5 text-sm font-semibold">
+            <div class="flex items-center gap-2">
+              <span class="w-4 h-4 inline-block bg-[#22C55E] border-2 border-black"></span>
+              <span>SHADE (Sit here)</span>
+            </div>
+            <div class="flex items-center gap-2">
+              <span class="w-4 h-4 inline-block bg-[#F97316] border-2 border-black"></span>
+              <span>SUN</span>
+            </div>
           </div>
         </div>
 
-        <!-- Top-Down SVG (Car / Bus / Train) with SUN & SHADE text labels -->
-        <div class="flex justify-center py-1">
-          <svg id="vehicle-svg" viewBox="0 0 320 320" class="w-full max-w-[310px] h-auto select-none" aria-label="Top-down vehicle sun and shade diagram">
-            <circle cx="160" cy="160" r="130" fill="none" stroke="#000000" stroke-width="2" stroke-dasharray="6 6" opacity="0.28" />
+        <!-- 2. TRIP SHADE TIMELINE -->
+        <div id="timeline-section" class="hidden nb-card bg-white p-4 space-y-3">
+          <div class="flex items-start justify-between gap-2 border-b-2 border-black pb-2.5">
+            <div>
+              <h3 class="font-bold text-base">Trip Shade Timeline</h3>
+              <p id="trip-meta" class="text-sm text-black/75 tabular-nums"></p>
+            </div>
+            <span id="switch-count-badge"
+              class="text-xs font-bold px-2.5 py-1 border-2 border-black bg-[#FACC15] shrink-0">
+            </span>
+          </div>
 
-            <text x="160" y="17" text-anchor="middle" font-size="12" font-weight="800" fill="#000">▲ FRONT</text>
-            <text x="160" y="311" text-anchor="middle" font-size="11" font-weight="700" fill="#555">REAR</text>
-            <text x="13" y="164" text-anchor="middle" font-size="12" font-weight="800" fill="#000">L</text>
-            <text x="307" y="164" text-anchor="middle" font-size="12" font-weight="800" fill="#000">R</text>
+          <div id="no-switch-banner" class="hidden bg-[#DCFCE7] border-2 border-black p-3 font-semibold text-sm">
+          </div>
 
-            <!-- Train Railway Tracks -->
-            <g id="svg-train-tracks" class="hidden">
-              <line x1="126" y1="38" x2="126" y2="282" stroke="#475569" stroke-width="4" />
-              <line x1="194" y1="38" x2="194" y2="282" stroke="#475569" stroke-width="4" />
-              <g id="svg-track-ties" class="animate-tracks tracks-paused" stroke="#000000" stroke-width="3">
-                <line x1="114" y1="48" x2="206" y2="48" />
-                <line x1="114" y1="70" x2="206" y2="70" />
-                <line x1="114" y1="92" x2="206" y2="92" />
-                <line x1="114" y1="114" x2="206" y2="114" />
-                <line x1="114" y1="136" x2="206" y2="136" />
-                <line x1="114" y1="158" x2="206" y2="158" />
-                <line x1="114" y1="180" x2="206" y2="180" />
-                <line x1="114" y1="202" x2="206" y2="202" />
-                <line x1="114" y1="224" x2="206" y2="224" />
-                <line x1="114" y1="246" x2="206" y2="246" />
-                <line x1="114" y1="268" x2="206" y2="268" />
-              </g>
-            </g>
-
-            <!-- Animated Sunbeams -->
-            <g id="svg-sun-rays">
-              <line class="animate-sunbeam" x1="160" y1="30" x2="160" y2="72" stroke="#F97316" stroke-width="4" stroke-dasharray="6 6" />
-              <line class="animate-sunbeam" x1="138" y1="38" x2="147" y2="74" stroke="#F97316" stroke-width="3" stroke-dasharray="6 6" />
-              <line class="animate-sunbeam" x1="182" y1="38" x2="173" y2="74" stroke="#F97316" stroke-width="3" stroke-dasharray="6 6" />
-            </g>
-
-            <!-- BUS SHAPE -->
-            <g id="shape-bus">
-              <rect x="106" y="76" width="114" height="174" rx="18" fill="#000000" />
-              <rect x="102" y="72" width="116" height="176" rx="18" fill="#FFFFFF" stroke="#000000" stroke-width="3.5" />
-              <path d="M 110 92 Q 160 76 210 92 L 204 108 Q 160 98 116 108 Z" fill="#CBD5E1" stroke="#000000" stroke-width="2.5" />
-              <polygon points="160,55 151,70 169,70" fill="#000000" />
-              <rect class="zone-left" x="108" y="113" width="46" height="123" rx="8" fill="#E2E8F0" stroke="#000000" stroke-width="2" />
-              <g class="seats-left" stroke="#000000" stroke-width="2">
-                <rect x="114" y="120" width="34" height="20" rx="4" fill="#CBD5E1" />
-                <rect x="114" y="147" width="34" height="20" rx="4" fill="#CBD5E1" />
-                <rect x="114" y="174" width="34" height="20" rx="4" fill="#CBD5E1" />
-                <rect x="114" y="201" width="34" height="20" rx="4" fill="#CBD5E1" />
-              </g>
-              <text class="seat-label-left" x="131" y="162" text-anchor="middle" font-size="10" font-weight="900" fill="#000">--</text>
-              <text class="seat-label-left" x="131" y="215" text-anchor="middle" font-size="10" font-weight="900" fill="#000">--</text>
-
-              <line x1="160" y1="114" x2="160" y2="234" stroke="#000000" stroke-width="1.5" stroke-dasharray="3 3" opacity="0.4" />
-
-              <rect class="zone-right" x="166" y="113" width="46" height="123" rx="8" fill="#E2E8F0" stroke="#000000" stroke-width="2" />
-              <g class="seats-right" stroke="#000000" stroke-width="2">
-                <rect x="172" y="120" width="34" height="20" rx="4" fill="#CBD5E1" />
-                <rect x="172" y="147" width="34" height="20" rx="4" fill="#CBD5E1" />
-                <rect x="172" y="174" width="34" height="20" rx="4" fill="#CBD5E1" />
-                <rect x="172" y="201" width="34" height="20" rx="4" fill="#CBD5E1" />
-              </g>
-              <text class="seat-label-right" x="189" y="162" text-anchor="middle" font-size="10" font-weight="900" fill="#000">--</text>
-              <text class="seat-label-right" x="189" y="215" text-anchor="middle" font-size="10" font-weight="900" fill="#000">--</text>
-
-              <text x="131" y="233" text-anchor="middle" font-size="9" font-weight="800" fill="#000">LEFT</text>
-              <text x="189" y="233" text-anchor="middle" font-size="9" font-weight="800" fill="#000">RIGHT</text>
-              <rect x="122" y="238" width="76" height="5" rx="2" fill="#94A3B8" stroke="#000000" stroke-width="1.5" />
-            </g>
-
-            <!-- CAR SHAPE -->
-            <g id="shape-car" class="hidden">
-              <rect x="96" y="126" width="14" height="8" rx="3" fill="#000000" />
-              <rect x="210" y="126" width="14" height="8" rx="3" fill="#000000" />
-              <rect x="112" y="80" width="102" height="164" rx="26" fill="#000000" />
-              <rect x="108" y="76" width="104" height="164" rx="26" fill="#FFFFFF" stroke="#000000" stroke-width="3.5" />
-              <ellipse cx="126" cy="84" rx="8" ry="4" fill="#FACC15" stroke="#000" stroke-width="1.5" />
-              <ellipse cx="194" cy="84" rx="8" ry="4" fill="#FACC15" stroke="#000" stroke-width="1.5" />
-              <polygon points="160,55 151,70 169,70" fill="#000000" />
-              <path d="M 118 112 Q 160 98 202 112 L 196 130 Q 160 122 124 130 Z" fill="#CBD5E1" stroke="#000000" stroke-width="2.5" />
-
-              <rect class="zone-left" x="114" y="134" width="44" height="84" rx="10" fill="#E2E8F0" stroke="#000000" stroke-width="2" />
-              <g class="seats-left" stroke="#000000" stroke-width="2">
-                <rect x="119" y="140" width="34" height="28" rx="6" fill="#CBD5E1" />
-                <rect x="119" y="175" width="34" height="28" rx="6" fill="#CBD5E1" />
-              </g>
-              <text class="seat-label-left" x="136" y="158" text-anchor="middle" font-size="9.5" font-weight="900" fill="#000">--</text>
-              <text class="seat-label-left" x="136" y="193" text-anchor="middle" font-size="9.5" font-weight="900" fill="#000">--</text>
-
-              <rect class="zone-right" x="162" y="134" width="44" height="84" rx="10" fill="#E2E8F0" stroke="#000000" stroke-width="2" />
-              <g class="seats-right" stroke="#000000" stroke-width="2">
-                <rect x="167" y="140" width="34" height="28" rx="6" fill="#CBD5E1" />
-                <rect x="167" y="175" width="34" height="28" rx="6" fill="#CBD5E1" />
-              </g>
-              <text class="seat-label-right" x="184" y="158" text-anchor="middle" font-size="9.5" font-weight="900" fill="#000">--</text>
-              <text class="seat-label-right" x="184" y="193" text-anchor="middle" font-size="9.5" font-weight="900" fill="#000">--</text>
-
-              <text x="136" y="214" text-anchor="middle" font-size="8.5" font-weight="800" fill="#000">LEFT</text>
-              <text x="184" y="214" text-anchor="middle" font-size="8.5" font-weight="800" fill="#000">RIGHT</text>
-              <path d="M 124 222 Q 160 228 196 222 L 192 232 Q 160 236 128 232 Z" fill="#94A3B8" stroke="#000000" stroke-width="2" />
-            </g>
-
-            <!-- TRAIN SHAPE -->
-            <g id="shape-train" class="hidden">
-              <path d="M 118 258 L 118 118 Q 118 68 164 60 Q 210 68 210 118 L 210 258 Z" fill="#000000" />
-              <path d="M 114 254 L 114 114 Q 114 64 160 56 Q 206 64 206 114 L 206 254 Z" fill="#FFFFFF" stroke="#000000" stroke-width="3.5" />
-              <path d="M 126 106 Q 160 72 194 106 L 188 118 Q 160 102 132 118 Z" fill="#334155" stroke="#000000" stroke-width="2.5" />
-              <polygon points="160,40 151,52 169,52" fill="#000000" />
-
-              <rect class="zone-left" x="119" y="124" width="38" height="122" rx="6" fill="#E2E8F0" stroke="#000000" stroke-width="2" />
-              <g class="seats-left" stroke="#000000" stroke-width="2">
-                <rect x="123" y="130" width="30" height="19" rx="3" fill="#CBD5E1" />
-                <rect x="123" y="155" width="30" height="19" rx="3" fill="#CBD5E1" />
-                <rect x="123" y="180" width="30" height="19" rx="3" fill="#CBD5E1" />
-                <rect x="123" y="205" width="30" height="19" rx="3" fill="#CBD5E1" />
-              </g>
-              <text class="seat-label-left" x="138" y="168" text-anchor="middle" font-size="8.5" font-weight="900" fill="#000">--</text>
-              <text class="seat-label-left" x="138" y="218" text-anchor="middle" font-size="8.5" font-weight="900" fill="#000">--</text>
-
-              <line x1="160" y1="125" x2="160" y2="245" stroke="#000000" stroke-width="1.5" stroke-dasharray="3 3" opacity="0.4" />
-
-              <rect class="zone-right" x="163" y="124" width="38" height="122" rx="6" fill="#E2E8F0" stroke="#000000" stroke-width="2" />
-              <g class="seats-right" stroke="#000000" stroke-width="2">
-                <rect x="167" y="130" width="30" height="19" rx="3" fill="#CBD5E1" />
-                <rect x="167" y="155" width="30" height="19" rx="3" fill="#CBD5E1" />
-                <rect x="167" y="180" width="30" height="19" rx="3" fill="#CBD5E1" />
-                <rect x="167" y="205" width="30" height="19" rx="3" fill="#CBD5E1" />
-              </g>
-              <text class="seat-label-right" x="182" y="168" text-anchor="middle" font-size="8.5" font-weight="900" fill="#000">--</text>
-              <text class="seat-label-right" x="182" y="218" text-anchor="middle" font-size="8.5" font-weight="900" fill="#000">--</text>
-
-              <text x="138" y="239" text-anchor="middle" font-size="8.5" font-weight="800" fill="#000">LEFT</text>
-              <text x="182" y="239" text-anchor="middle" font-size="8.5" font-weight="800" fill="#000">RIGHT</text>
-              <rect x="142" y="254" width="36" height="8" fill="#64748B" stroke="#000" stroke-width="2" />
-            </g>
-
-            <!-- Orbiting Sun / Moon Group -->
-            <g id="svg-celestial" transform="translate(160, 30)">
-              <g class="animate-sun-pulse">
-                <circle id="svg-sun-halo" cx="0" cy="0" r="20" fill="#FACC15" stroke="#000000" stroke-width="2.5" />
-                <circle id="svg-sun-core" cx="0" cy="0" r="12" fill="#F97316" stroke="#000000" stroke-width="2" />
-              </g>
-              <path id="svg-moon-icon" d="M -5 -10 A 11 11 0 1 0 10 5 A 8 8 0 1 1 -5 -10 Z" fill="#E2E8F0" stroke="#000000" stroke-width="2" class="hidden" />
-              <g id="svg-cloud-cover" class="hidden animate-cloud">
-                <path d="M -18 10 Q -24 10 -24 4 Q -24 -2 -17 -3 Q -14 -11 -4 -10 Q 5 -14 11 -6 Q 19 -6 19 2 Q 19 10 11 10 Z"
-                  fill="#FFFFFF" stroke="#000000" stroke-width="2.2" opacity="0.95" />
-              </g>
-            </g>
-          </svg>
+          <div id="timeline-list" class="space-y-2.5"></div>
         </div>
 
-        <div class="flex items-center justify-center gap-5 text-sm font-semibold">
-          <div class="flex items-center gap-2">
-            <span class="w-4 h-4 inline-block bg-[#22C55E] border-2 border-black"></span>
-            <span>SHADE (Sit here)</span>
+        <!-- 3. DETAILED WEATHER & SOLAR STATS -->
+        <div id="weather-details-card" class="nb-card bg-white p-4 space-y-3">
+          <div class="flex items-center justify-between gap-2 border-b-2 border-black pb-2">
+            <div>
+              <span class="text-xs font-semibold text-black/65">Local Date &amp; Time</span>
+              <div id="weather-local-time" class="text-base font-bold tabular-nums">Loading...</div>
+            </div>
+            <div id="weather-badge" class="border-2 border-black bg-[#FEF08A] px-2.5 py-1 text-sm font-semibold shrink-0">
+              --
+            </div>
           </div>
-          <div class="flex items-center gap-2">
-            <span class="w-4 h-4 inline-block bg-[#F97316] border-2 border-black"></span>
-            <span>SUN</span>
+
+          <div class="grid grid-cols-4 gap-2 text-center">
+            <div class="bg-slate-50 border-2 border-black p-2">
+              <div class="text-xs font-medium text-black/65">Temp</div>
+              <div id="w-temp" class="text-sm font-bold tabular-nums">--°C</div>
+            </div>
+            <div class="bg-slate-50 border-2 border-black p-2">
+              <div class="text-xs font-medium text-black/65">Clouds</div>
+              <div id="w-clouds" class="text-sm font-bold tabular-nums">--%</div>
+            </div>
+            <div class="bg-slate-50 border-2 border-black p-2">
+              <div class="text-xs font-medium text-black/65">Sun W/m²</div>
+              <div id="w-rad" class="text-sm font-bold tabular-nums">--</div>
+            </div>
+            <div class="bg-slate-50 border-2 border-black p-2">
+              <div class="text-xs font-medium text-black/65">UV Index</div>
+              <div id="w-uv" class="text-sm font-bold tabular-nums">--</div>
+            </div>
           </div>
+
+          <p id="weather-sun-summary" class="text-sm font-medium bg-[#FFFBEB] border-2 border-black p-2.5">
+            Fetching weather and solar intensity...
+          </p>
         </div>
+
       </div>
-
-      <!-- 2. TRIP SHADE TIMELINE -->
-      <div id="timeline-section" class="hidden nb-card bg-white p-4 space-y-3">
-        <div class="flex items-start justify-between gap-2 border-b-2 border-black pb-2.5">
-          <div>
-            <h3 class="font-bold text-base">Trip Shade Timeline</h3>
-            <p id="trip-meta" class="text-sm text-black/75 tabular-nums"></p>
-          </div>
-          <span id="switch-count-badge"
-            class="text-xs font-bold px-2.5 py-1 border-2 border-black bg-[#FACC15] shrink-0">
-          </span>
-        </div>
-
-        <div id="no-switch-banner" class="hidden bg-[#DCFCE7] border-2 border-black p-3 font-semibold text-sm">
-        </div>
-
-        <div id="timeline-list" class="space-y-2.5"></div>
-      </div>
-
-      <!-- 3. DETAILED WEATHER & SOLAR STATS -->
-      <div id="weather-details-card" class="nb-card bg-white p-4 space-y-3">
-        <div class="flex items-center justify-between gap-2 border-b-2 border-black pb-2">
-          <div>
-            <span class="text-xs font-semibold text-black/65">Local Date &amp; Time</span>
-            <div id="weather-local-time" class="text-base font-bold tabular-nums">Loading...</div>
-          </div>
-          <div id="weather-badge" class="border-2 border-black bg-[#FEF08A] px-2.5 py-1 text-sm font-semibold shrink-0">
-            --
-          </div>
-        </div>
-
-        <div class="grid grid-cols-4 gap-2 text-center">
-          <div class="bg-slate-50 border-2 border-black p-2">
-            <div class="text-xs font-medium text-black/65">Temp</div>
-            <div id="w-temp" class="text-sm font-bold tabular-nums">--°C</div>
-          </div>
-          <div class="bg-slate-50 border-2 border-black p-2">
-            <div class="text-xs font-medium text-black/65">Clouds</div>
-            <div id="w-clouds" class="text-sm font-bold tabular-nums">--%</div>
-          </div>
-          <div class="bg-slate-50 border-2 border-black p-2">
-            <div class="text-xs font-medium text-black/65">Sun W/m²</div>
-            <div id="w-rad" class="text-sm font-bold tabular-nums">--</div>
-          </div>
-          <div class="bg-slate-50 border-2 border-black p-2">
-            <div class="text-xs font-medium text-black/65">UV Index</div>
-            <div id="w-uv" class="text-sm font-bold tabular-nums">--</div>
-          </div>
-        </div>
-
-        <p id="weather-sun-summary" class="text-sm font-medium bg-[#FFFBEB] border-2 border-black p-2.5">
-          Fetching weather and solar intensity...
-        </p>
-      </div>
-
     </section>
 
   </main>
@@ -585,6 +592,7 @@
         origin: null,
         dest: null,
         hasAnalyzedRoute: false,
+        detailsOpen: true,
         lastNominatimAt: 0,
         currentLat: DEFAULT_COORDS.lat,
         currentLng: DEFAULT_COORDS.lng,
@@ -638,8 +646,9 @@
         answerReasonLine: document.getElementById('answer-reason-line'),
         answerTrainWarning: document.getElementById('answer-train-warning'),
 
-        // Auto-shown details (no toggle)
         detailsWrapper: document.getElementById('details-wrapper'),
+        btnToggleDetails: document.getElementById('btn-toggle-details'),
+        detailsChevron: document.getElementById('details-chevron'),
         detailsContent: document.getElementById('details-content'),
 
         weatherLocalTime: document.getElementById('weather-local-time'),
@@ -1614,7 +1623,7 @@
       });
 
       // ============================================================
-      // 12. SETUP-PHASE COLLAPSE/EXPAND (AUTO-SHOW ALL DETAILS)
+      // 12. SETUP-PHASE COLLAPSE/EXPAND & DETAILS SECTION
       // ============================================================
       function showPlanError(msg, allowRetry = false) {
         el.planErrorText.textContent = msg;
@@ -1628,15 +1637,18 @@
         el.btnRetryRoute.classList.add('hidden');
       }
 
-      function collapseSetupToResult(originLabel, destLabel) {
+      function showResultsWithAllDetails(originLabel, destLabel) {
         el.tripSummaryText.textContent = `${shortPlaceName(originLabel)} → ${shortPlaceName(destLabel)}`;
         el.btnTripSummary.classList.remove('hidden');
         el.setupPhase.classList.add('hidden');
-        // Move map card into the (always-visible) details section
-        el.detailsContent.appendChild(el.mapCard);
 
-        // AUTO-SHOW all details (Vehicle View, Timeline, Map & Weather) — no click needed
+        // Move map card into Details and ensure ALL details (Vehicle View, Timeline, Map & Weather) are shown immediately
+        el.detailsContent.insertBefore(el.mapCard, el.detailsContent.children[2]);
+        state.detailsOpen = true;
         el.detailsWrapper.classList.remove('hidden');
+        el.detailsContent.classList.remove('hidden');
+        el.btnToggleDetails.setAttribute('aria-expanded', 'true');
+        el.detailsChevron.textContent = '▾';
 
         setTimeout(() => {
           map.invalidateSize();
@@ -1646,13 +1658,8 @@
 
       function expandSetupPhase() {
         el.btnTripSummary.classList.add('hidden');
-        // Move map card back to the first phase (top of setupPhase)
         el.setupPhase.prepend(el.mapCard);
         el.setupPhase.classList.remove('hidden');
-
-        // Hide details when user goes back to Edit
-        el.detailsWrapper.classList.add('hidden');
-
         setTimeout(() => {
           map.invalidateSize();
           if (routeLayer) map.fitBounds(routeLayer.getBounds(), { padding: [24, 24] });
@@ -1660,6 +1667,19 @@
       }
 
       el.btnTripSummary.addEventListener('click', expandSetupPhase);
+
+      el.btnToggleDetails.addEventListener('click', () => {
+        state.detailsOpen = !state.detailsOpen;
+        el.detailsContent.classList.toggle('hidden', !state.detailsOpen);
+        el.btnToggleDetails.setAttribute('aria-expanded', String(state.detailsOpen));
+        el.detailsChevron.textContent = state.detailsOpen ? '▾' : '▸';
+        if (state.detailsOpen) {
+          setTimeout(() => {
+            map.invalidateSize();
+            if (routeLayer) map.fitBounds(routeLayer.getBounds(), { padding: [24, 24] });
+          }, 80);
+        }
+      });
 
       // ============================================================
       // 13. OSRM ROUTING & ANALYZE FLOW
@@ -1747,7 +1767,7 @@
           const segments = computeTripAndSamples(route, departureDate);
           state.hasAnalyzedRoute = true;
           renderTimelineAndMap(route, segments);
-          collapseSetupToResult(origin.label, dest.label);
+          showResultsWithAllDetails(origin.label, dest.label);
         } catch (err) {
           showPlanError(err.message || 'Could not calculate route. Please try again.', true);
         } finally {
