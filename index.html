@@ -34,10 +34,6 @@
       border: 3px solid #000000;
       box-shadow: 4px 4px 0px 0px #000000;
     }
-    .nb-card-sm {
-      border: 2.5px solid #000000;
-      box-shadow: 3px 3px 0px 0px #000000;
-    }
     .nb-btn {
       border: 3px solid #000000;
       box-shadow: 3px 3px 0px 0px #000000;
@@ -116,7 +112,7 @@
     .leaflet-container { font-family: inherit; }
   </style>
 </head>
-<body class="min-h-screen pb-28 text-base">
+<body class="min-h-screen pb-8 text-base">
 
   <!-- ==================== STICKY HEADER ==================== -->
   <header class="bg-[#FACC15] border-b-[3px] border-black sticky top-0 z-30">
@@ -127,8 +123,8 @@
             ☀
           </div>
           <div>
-            <h1 class="text-xl font-extrabold tracking-tight leading-none">ShadeSeat</h1>
-            <p class="text-xs font-medium text-black/80 mt-0.5">Find the best seat in 2 seconds</p>
+            <h1 class="text-xl font-extrabold tracking-tight leading-none">ShadeSeat - Sit in the Shade</h1>
+            <p class="text-xs font-medium text-black/80 mt-0.5">Find the shaded side in 2 seconds</p>
           </div>
         </div>
         <span id="offline-pill" class="hidden text-xs font-bold bg-red-100 border-2 border-black px-2.5 py-1">
@@ -265,6 +261,10 @@
           <button id="btn-analyze" type="button"
             class="nb-btn w-full min-h-[52px] bg-[#22C55E] hover:bg-green-400 text-black font-extrabold text-lg tracking-tight py-3">
             Go →
+          </button>
+          <button id="btn-demo-route" type="button"
+            class="nb-btn w-full min-h-[44px] bg-white hover:bg-[#FFFBEB] text-black font-semibold text-sm py-2">
+            Load Demo Trip (Abu Dhabi)
           </button>
         </div>
       </section>
@@ -563,16 +563,6 @@
 
   </main>
 
-  <!-- ==================== STATE-AWARE STICKY BOTTOM BAR ==================== -->
-  <footer class="fixed bottom-0 left-0 right-0 bg-[#FFFDF5] border-t-[3px] border-black z-30">
-    <div class="max-w-lg mx-auto px-4 py-2.5">
-      <div id="readout-badge"
-        class="nb-card-sm w-full text-center bg-slate-200 text-black font-extrabold text-lg py-2.5 tracking-tight">
-        Find the shaded seat in 2 seconds
-      </div>
-    </div>
-  </footer>
-
   <script>
     (function () {
       'use strict';
@@ -680,9 +670,7 @@
         tripMeta: document.getElementById('trip-meta'),
         switchCountBadge: document.getElementById('switch-count-badge'),
         noSwitchBanner: document.getElementById('no-switch-banner'),
-        timelineList: document.getElementById('timeline-list'),
-
-        readoutBadge: document.getElementById('readout-badge')
+        timelineList: document.getElementById('timeline-list')
       };
 
       // ============================================================
@@ -910,58 +898,8 @@
       }
 
       // ============================================================
-      // 6. STATE-AWARE STICKY BOTTOM BAR & ANSWER CARD
+      // 6. ANSWER CARD UPDATER
       // ============================================================
-      function findImminentSwitch(currentTs) {
-        if (!state.timelineSegments || state.timelineSegments.length < 2) return null;
-        for (let i = 1; i < state.timelineSegments.length; i++) {
-          const prev = state.timelineSegments[i - 1];
-          const curr = state.timelineSegments[i];
-          const isRealSwitch =
-            (prev.side === 'LEFT' && curr.side === 'RIGHT') ||
-            (prev.side === 'RIGHT' && curr.side === 'LEFT');
-          if (!isRealSwitch) continue;
-
-          const diffMs = curr.startTime.getTime() - currentTs.getTime();
-          if (diffMs > 0 && diffMs <= 10 * 60 * 1000) {
-            const mins = Math.max(1, Math.round(diffMs / 60000));
-            return { toSide: curr.side, mins, atTime: curr.startTime };
-          }
-        }
-        return null;
-      }
-
-      function updateBottomBar(evaluation = null) {
-        const badge = el.readoutBadge;
-        badge.className = 'nb-card-sm w-full text-center font-extrabold text-lg py-2.5 tracking-tight';
-
-        if (!state.hasAnalyzedRoute || !evaluation) {
-          badge.classList.add('bg-slate-200', 'text-black');
-          badge.textContent = 'Enter your trip';
-          return;
-        }
-
-        const imminent = findImminentSwitch(evaluation.timestamp);
-        if (imminent) {
-          badge.classList.add('bg-[#FACC15]', 'text-black');
-          badge.textContent = `Switch to ${imminent.toSide} in ${imminent.mins} min`;
-          return;
-        }
-
-        if (
-          evaluation.side === 'NIGHT' ||
-          evaluation.side === 'OVERHEAD' ||
-          (evaluation.weather && evaluation.weather.sunBlockedByClouds)
-        ) {
-          badge.classList.add('bg-slate-200', 'text-black');
-          badge.textContent = 'Any seat is fine';
-          return;
-        }
-
-        badge.classList.add('bg-[#22C55E]', 'text-black');
-        badge.textContent = evaluation.side === 'LEFT' ? 'SIT LEFT' : 'SIT RIGHT';
-      }
-
       function updateAnswerCard(evaluation) {
         const wx = evaluation.weather;
         const tempStr = wx && wx.temp !== null ? `, ${Math.round(wx.temp)}°C` : '';
@@ -1561,7 +1499,6 @@
         updateWeatherUI(sample.timestamp, sample.sunAltitude);
         updateDiagramVisual(sample, formatLocationClock(sample.timestamp));
         updateAnswerCard(sample);
-        updateBottomBar(sample);
         updateVehicleMapMarker(sample.lat, sample.lng);
       }
 
@@ -1638,7 +1575,6 @@
         el.btnTripSummary.classList.remove('hidden');
         el.setupPhase.classList.add('hidden');
 
-        // Move map card into Details and ensure ALL details (Vehicle View, Timeline, Map & Weather) are shown immediately
         el.detailsContent.insertBefore(el.mapCard, el.detailsContent.children[2]);
         state.detailsOpen = true;
         el.detailsWrapper.classList.remove('hidden');
@@ -1846,7 +1782,6 @@
       updateOnlineStatus();
 
       el.inputDatetime.value = toLocalDatetimeInputValue(new Date());
-      updateBottomBar(null);
 
       (async () => {
         const setOriginFromGpsOrFallback = async (lat, lng, bannerText) => {
