@@ -935,16 +935,10 @@
           el.advisoryNote.classList.add('hidden');
         }
 
-        // Full-Width Bottom Sticky Action Banner
+        // Full-Width Bottom Sticky Action Banner — always green
         el.readoutBadge.textContent = badgeText;
-        el.readoutBadge.classList.remove('bg-[#22C55E]', 'bg-[#FACC15]', 'bg-slate-200', 'text-black');
-        if (side === 'LEFT' || side === 'RIGHT') {
-          el.readoutBadge.classList.add(weather && weather.sunBlockedByClouds ? 'bg-[#FACC15]' : 'bg-[#22C55E]', 'text-black');
-        } else if (side === 'OVERHEAD') {
-          el.readoutBadge.classList.add('bg-[#FACC15]', 'text-black');
-        } else {
-          el.readoutBadge.classList.add('bg-slate-200', 'text-black');
-        }
+        el.readoutBadge.classList.remove('bg-[#FACC15]', 'bg-slate-200');
+        el.readoutBadge.classList.add('bg-[#22C55E]', 'text-black');
 
         // Orbiting Celestial Icon
         const R = 130;
