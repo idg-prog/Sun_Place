@@ -1,0 +1,1838 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#FACC15" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="description" content="ShadeSeat — Free GPS & OpenStreetMap route planner with live weather, sun intensity, and animated Car, Bus & Train shade simulation." />
+  <title>ShadeSeat — Car, Bus &amp; Train Sun &amp; Weather Shade Finder</title>
+
+  <!-- Inline SVG Favicon -->
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%23FACC15' stroke='%23000' stroke-width='4'/%3E%3Crect x='18' y='14' width='28' height='36' rx='6' fill='%23FFF' stroke='%23000' stroke-width='4'/%3E%3Crect x='21' y='18' width='10' height='28' rx='2' fill='%2322C55E'/%3E%3Crect x='33' y='18' width='10' height='28' rx='2' fill='%23F97316'/%3E%3Ccircle cx='53' cy='15' r='7' fill='%23F97316' stroke='%23000' stroke-width='3'/%3E%3C/svg%3E" />
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Leaflet 1.9.4 (Free OpenStreetMap Interactive Map) -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+    integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+    integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+
+  <!-- SunCalc 1.9.0 CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/suncalc@1.9.0/suncalc.min.js"></script>
+
+  <style>
+    * { -webkit-tap-highlight-color: transparent; }
+    body {
+      background-color: #FFFDF5;
+      color: #000000;
+      font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    }
+    .nb-card {
+      border: 3px solid #000000;
+      box-shadow: 4px 4px 0px 0px #000000;
+    }
+    .nb-card-sm {
+      border: 2.5px solid #000000;
+      box-shadow: 3px 3px 0px 0px #000000;
+    }
+    .nb-btn {
+      border: 3px solid #000000;
+      box-shadow: 3px 3px 0px 0px #000000;
+      transition: transform 0.08s ease, box-shadow 0.08s ease;
+    }
+    .nb-btn:active {
+      transform: translate(2px, 2px);
+      box-shadow: 1px 1px 0px 0px #000000;
+    }
+    .nb-input {
+      border: 2.5px solid #000000;
+      background: #FFFFFF;
+    }
+    .nb-input:focus {
+      outline: none;
+      box-shadow: 3px 3px 0px 0px #000000;
+    }
+
+    input[type="range"].nb-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 14px;
+      background: #FDE047;
+      border: 2.5px solid #000000;
+      border-radius: 999px;
+    }
+    input[type="range"].nb-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 24px;
+      height: 24px;
+      background: #000000;
+      border: 3px solid #FFFFFF;
+      border-radius: 50%;
+      cursor: pointer;
+    }
+    input[type="range"].nb-slider::-moz-range-thumb {
+      width: 24px;
+      height: 24px;
+      background: #000000;
+      border: 3px solid #FFFFFF;
+      border-radius: 50%;
+      cursor: pointer;
+    }
+
+    /* Animated Sunbeams & Clouds & Rail Tracks */
+    @keyframes beamFlow {
+      0% { stroke-dashoffset: 24; opacity: 0.95; }
+      50% { opacity: 0.55; }
+      100% { stroke-dashoffset: 0; opacity: 0.95; }
+    }
+    .animate-sunbeam {
+      animation: beamFlow 0.9s linear infinite;
+    }
+
+    @keyframes sunPulse {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.1); }
+    }
+    .animate-sun-pulse {
+      transform-box: fill-box;
+      transform-origin: center;
+      animation: sunPulse 1.8s ease-in-out infinite;
+    }
+
+    @keyframes cloudDrift {
+      0%, 100% { transform: translateX(-8px); }
+      50% { transform: translateX(8px); }
+    }
+    .animate-cloud {
+      animation: cloudDrift 4s ease-in-out infinite;
+    }
+
+    @keyframes trackScroll {
+      0% { transform: translateY(0px); }
+      100% { transform: translateY(22px); }
+    }
+    .animate-tracks {
+      animation: trackScroll 0.45s linear infinite;
+    }
+    .tracks-paused {
+      animation-play-state: paused !important;
+    }
+
+    @keyframes seatGlow {
+      0%, 100% { filter: brightness(1); }
+      50% { filter: brightness(1.12); }
+    }
+    .animate-seat-glow {
+      animation: seatGlow 1.6s ease-in-out infinite;
+    }
+
+    .leaflet-container {
+      font-family: inherit;
+    }
+  </style>
+</head>
+<body class="min-h-screen pb-28">
+
+  <!-- ==================== STICKY HEADER ==================== -->
+  <header class="bg-[#FACC15] border-b-[3px] border-black sticky top-0 z-30">
+    <div class="max-w-lg mx-auto px-4 py-2.5 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2">
+        <div class="w-9 h-9 bg-black text-[#FACC15] flex items-center justify-center font-black text-xl border-2 border-black">
+          ☀
+        </div>
+        <div>
+          <h1 class="text-lg font-black tracking-tight leading-none uppercase">ShadeSeat</h1>
+          <p class="text-[10px] font-extrabold uppercase tracking-wider text-black/80">Car • Bus • Train Shade &amp; Weather</p>
+        </div>
+      </div>
+      <div id="location-pill" class="text-[11px] font-extrabold bg-white border-2 border-black px-2 py-1 uppercase tracking-tight truncate max-w-[160px]">
+        Abu Dhabi
+      </div>
+    </div>
+
+    <!-- Mode Tabs + Vehicle Selector -->
+    <div class="max-w-lg mx-auto px-4 pb-2.5 space-y-2">
+      <div class="grid grid-cols-2 gap-2">
+        <button id="tab-plan" type="button"
+          class="nb-btn py-2 px-3 font-black text-xs sm:text-sm uppercase tracking-wide bg-black text-[#FACC15]">
+          🗺 Plan Route
+        </button>
+        <button id="tab-live" type="button"
+          class="nb-btn py-2 px-3 font-black text-xs sm:text-sm uppercase tracking-wide bg-white text-black">
+          📡 Live GPS Mode
+        </button>
+      </div>
+
+      <!-- Vehicle Type Switcher: Car / Bus / Train -->
+      <div class="grid grid-cols-3 gap-1.5" role="group" aria-label="Vehicle Type">
+        <button type="button" data-vehicle="car"
+          class="vehicle-btn border-2 border-black py-1.5 font-black text-xs uppercase bg-white text-black">
+          🚗 Car
+        </button>
+        <button type="button" data-vehicle="bus"
+          class="vehicle-btn border-2 border-black py-1.5 font-black text-xs uppercase bg-black text-[#FACC15]">
+          🚌 Bus
+        </button>
+        <button type="button" data-vehicle="train"
+          class="vehicle-btn border-2 border-black py-1.5 font-black text-xs uppercase bg-white text-black">
+          🚆 Train
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-lg mx-auto px-4 pt-4 space-y-4">
+
+    <!-- ==================== PLAN ROUTE MODE ==================== -->
+    <section id="panel-plan" class="space-y-4">
+
+      <!-- Interactive OpenStreetMap Card -->
+      <div class="nb-card bg-white p-3 space-y-2.5">
+        <div class="flex items-center justify-between gap-2 flex-wrap">
+          <span class="text-xs font-black uppercase">Interactive Map (Free OSM)</span>
+          <div class="flex items-center gap-1.5">
+            <button id="btn-map-pick-origin" type="button"
+              class="text-[11px] font-black border-2 border-black px-2 py-0.5 bg-[#DCFCE7]">
+              Tap Map: Set A
+            </button>
+            <button id="btn-map-pick-dest" type="button"
+              class="text-[11px] font-black border-2 border-black px-2 py-0.5 bg-white">
+              Set B
+            </button>
+          </div>
+        </div>
+
+        <div class="relative z-0 isolate border-2 border-black overflow-hidden">
+          <div id="map" class="w-full h-56 bg-slate-200"></div>
+        </div>
+
+        <p id="map-hint" class="text-[11px] font-bold text-black/70">
+          Tap anywhere on the map to place <strong>Start (A)</strong> or <strong>Destination (B)</strong>, or search below.
+        </p>
+      </div>
+
+      <!-- Inputs Card -->
+      <div class="nb-card bg-white p-4 space-y-3">
+        <div class="flex items-center justify-between">
+          <h2 class="font-black text-sm uppercase tracking-wider">Origin, Destination &amp; Time</h2>
+          <button id="btn-demo-route" type="button"
+            class="text-xs font-extrabold underline decoration-2 underline-offset-2 hover:bg-[#FEF08A] px-1.5 py-0.5">
+            Load Demo Trip
+          </button>
+        </div>
+
+        <!-- Origin -->
+        <div class="relative">
+          <div class="flex items-center justify-between mb-1">
+            <label for="input-origin" class="text-xs font-black uppercase">A • Origin</label>
+            <button id="btn-use-gps" type="button"
+              class="text-xs font-black bg-[#FACC15] border-2 border-black px-2 py-0.5 hover:bg-yellow-300">
+              📍 Use My GPS
+            </button>
+          </div>
+          <input id="input-origin" type="text" autocomplete="off"
+            placeholder="Search origin or tap map (e.g. Marina Mall)"
+            class="nb-input w-full px-3 py-2 font-bold text-sm" />
+          <div id="origin-results"
+            class="hidden absolute left-0 right-0 top-full mt-1 bg-white border-[2.5px] border-black shadow-[4px_4px_0px_0px_#000] z-40 max-h-48 overflow-y-auto divide-y-2 divide-black">
+          </div>
+        </div>
+
+        <!-- Destination -->
+        <div class="relative">
+          <div class="flex items-center justify-between mb-1">
+            <label for="input-dest" class="text-xs font-black uppercase">B • Destination</label>
+            <button id="btn-swap" type="button"
+              class="text-xs font-black bg-slate-100 border-2 border-black px-2 py-0.5 hover:bg-slate-200">
+              ⇅ Swap A/B
+            </button>
+          </div>
+          <input id="input-dest" type="text" autocomplete="off"
+            placeholder="Search destination or station"
+            class="nb-input w-full px-3 py-2 font-bold text-sm" />
+          <div id="dest-results"
+            class="hidden absolute left-0 right-0 top-full mt-1 bg-white border-[2.5px] border-black shadow-[4px_4px_0px_0px_#000] z-40 max-h-48 overflow-y-auto divide-y-2 divide-black">
+          </div>
+        </div>
+
+        <!-- Departure Date & Time -->
+        <div>
+          <div class="flex items-center justify-between mb-1">
+            <label for="input-datetime" class="text-xs font-black uppercase">Departure Date &amp; Time</label>
+            <button id="btn-time-now" type="button"
+              class="text-xs font-black bg-slate-100 border-2 border-black px-2 py-0.5 hover:bg-slate-200">
+              Use Local Now
+            </button>
+          </div>
+          <input id="input-datetime" type="datetime-local"
+            class="nb-input w-full px-3 py-2 font-bold text-sm tabular-nums" />
+        </div>
+
+        <!-- Error Box -->
+        <div id="plan-error" class="hidden bg-red-100 border-2 border-black p-2.5 text-xs font-extrabold text-red-900">
+        </div>
+
+        <button id="btn-analyze" type="button"
+          class="nb-btn w-full bg-[#22C55E] hover:bg-green-400 text-black font-black text-base uppercase tracking-wide py-3">
+          Analyze Route, Weather &amp; Sun →
+        </button>
+      </div>
+    </section>
+
+    <!-- ==================== LIVE GPS MODE ==================== -->
+    <section id="panel-live" class="hidden space-y-4">
+      <div class="nb-card bg-white p-4 space-y-3">
+        <div class="flex items-center justify-between">
+          <h2 class="font-black text-sm uppercase tracking-wider">Live Vehicle Heading</h2>
+          <span id="live-source-badge"
+            class="text-[11px] font-black uppercase px-2 py-0.5 border-2 border-black bg-[#FACC15]">
+            MANUAL SLIDER
+          </span>
+        </div>
+
+        <p id="live-gps-status" class="text-xs font-bold bg-slate-100 border-2 border-black p-2">
+          Waiting for GPS... (Fallback: Abu Dhabi 24.4539°N, 54.3773°E)
+        </p>
+
+        <div class="grid grid-cols-2 gap-2">
+          <button id="btn-live-gps" type="button"
+            class="nb-btn bg-[#FACC15] text-black font-black text-xs uppercase py-2.5 px-2">
+            📡 Refresh GPS &amp; Weather
+          </button>
+          <button id="btn-phone-compass" type="button"
+            class="nb-btn bg-white text-black font-black text-xs uppercase py-2.5 px-2">
+            🧭 Use Phone Compass
+          </button>
+        </div>
+
+        <div class="pt-1 space-y-2">
+          <div class="flex items-center justify-between">
+            <label for="slider-heading" class="text-xs font-black uppercase">Manual Direction Slider</label>
+            <span id="slider-heading-val" class="font-black text-sm tabular-nums bg-black text-[#FACC15] px-2 py-0.5">
+              0° N
+            </span>
+          </div>
+          <input id="slider-heading" type="range" min="0" max="359" value="0" class="nb-slider w-full" />
+          <div class="grid grid-cols-4 gap-1.5 text-[11px] font-black">
+            <button type="button" data-heading="0" class="quick-hdg border-2 border-black py-1 bg-slate-100 hover:bg-[#FACC15]">0° N</button>
+            <button type="button" data-heading="90" class="quick-hdg border-2 border-black py-1 bg-slate-100 hover:bg-[#FACC15]">90° E</button>
+            <button type="button" data-heading="180" class="quick-hdg border-2 border-black py-1 bg-slate-100 hover:bg-[#FACC15]">180° S</button>
+            <button type="button" data-heading="270" class="quick-hdg border-2 border-black py-1 bg-slate-100 hover:bg-[#FACC15]">270° W</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== LOCATION TIME & WEATHER CARD ==================== -->
+    <section id="weather-card" class="nb-card bg-white p-4 space-y-2.5">
+      <div class="flex items-center justify-between gap-2 border-b-2 border-black pb-2">
+        <div>
+          <span class="text-[10px] font-black uppercase tracking-wider text-black/60">Location Date, Time &amp; Sky</span>
+          <div id="weather-local-time" class="text-sm font-black tabular-nums">Loading local time...</div>
+        </div>
+        <div id="weather-badge" class="border-2 border-black bg-[#FEF08A] px-2.5 py-1 text-xs font-black uppercase shrink-0">
+          --
+        </div>
+      </div>
+
+      <div class="grid grid-cols-4 gap-1.5 text-center">
+        <div class="bg-slate-50 border-2 border-black p-1.5">
+          <div class="text-[9px] font-black uppercase text-black/60">Temp</div>
+          <div id="w-temp" class="text-xs font-black tabular-nums">--°C</div>
+        </div>
+        <div class="bg-slate-50 border-2 border-black p-1.5">
+          <div class="text-[9px] font-black uppercase text-black/60">Clouds</div>
+          <div id="w-clouds" class="text-xs font-black tabular-nums">--%</div>
+        </div>
+        <div class="bg-slate-50 border-2 border-black p-1.5">
+          <div class="text-[9px] font-black uppercase text-black/60">Sun Power</div>
+          <div id="w-rad" class="text-xs font-black tabular-nums">-- W/m²</div>
+        </div>
+        <div class="bg-slate-50 border-2 border-black p-1.5">
+          <div class="text-[9px] font-black uppercase text-black/60">UV Index</div>
+          <div id="w-uv" class="text-xs font-black tabular-nums">--</div>
+        </div>
+      </div>
+
+      <p id="weather-sun-summary" class="text-xs font-extrabold bg-[#FFFBEB] border-2 border-black p-2">
+        Fetching real-time weather &amp; solar intensity from Open-Meteo...
+      </p>
+    </section>
+
+    <!-- ==================== ANIMATED VEHICLE SHADE DIAGRAM ==================== -->
+    <section id="diagram-card" class="nb-card bg-white p-4 space-y-3">
+      <div class="flex items-center justify-between gap-2">
+        <div>
+          <span id="preview-label" class="text-[11px] font-black uppercase tracking-wider bg-black text-white px-2 py-0.5">
+            ANIMATED VEHICLE VIEW
+          </span>
+          <h3 id="verdict-headline" class="text-xl font-black uppercase tracking-tight mt-1">
+            SIT LEFT
+          </h3>
+        </div>
+        <div id="verdict-subpill" class="text-right text-xs font-extrabold leading-tight tabular-nums">
+        </div>
+      </div>
+
+      <!-- Advisory / Switch Flash Banner -->
+      <div id="advisory-note" class="hidden border-2 border-black bg-[#FEF08A] p-2.5 text-xs font-extrabold">
+      </div>
+
+      <!-- Trip Playback Animation Controls (Shown when a route is analyzed) -->
+      <div id="player-controls" class="hidden bg-slate-100 border-2 border-black p-2.5 space-y-2">
+        <div class="flex items-center justify-between gap-2">
+          <button id="btn-play-toggle" type="button"
+            class="nb-btn bg-[#FACC15] text-black font-black text-xs uppercase px-3 py-1.5">
+            ▶ Play Trip
+          </button>
+          <span id="player-time-readout" class="text-xs font-black tabular-nums">
+            0% • --:--
+          </span>
+          <button id="btn-speed-toggle" type="button"
+            class="border-2 border-black bg-white text-black font-black text-xs px-2 py-1">
+            1x
+          </button>
+        </div>
+        <input id="player-scrubber" type="range" min="0" max="100" value="0" class="nb-slider w-full" />
+        <div id="player-road-name" class="text-[11px] font-extrabold text-black/80 truncate">
+          Tap Play to animate your Car, Bus, or Train along the route
+        </div>
+      </div>
+
+      <!-- Animated Top-Down SVG (Car / Bus / Train) -->
+      <div class="flex justify-center py-1">
+        <svg id="vehicle-svg" viewBox="0 0 320 320" class="w-full max-w-[310px] h-auto select-none" aria-label="Animated vehicle sun and shade diagram">
+          <!-- Outer Sun Orbit Ring -->
+          <circle cx="160" cy="160" r="130" fill="none" stroke="#000000" stroke-width="2" stroke-dasharray="6 6" opacity="0.28" />
+
+          <!-- Direction Labels -->
+          <text x="160" y="17" text-anchor="middle" font-size="11" font-weight="900" fill="#000">▲ FRONT</text>
+          <text x="160" y="311" text-anchor="middle" font-size="10" font-weight="800" fill="#555">REAR</text>
+          <text x="13" y="164" text-anchor="middle" font-size="11" font-weight="900" fill="#000">L</text>
+          <text x="307" y="164" text-anchor="middle" font-size="11" font-weight="900" fill="#000">R</text>
+
+          <!-- Train Railway Tracks (visible only in Train mode) -->
+          <g id="svg-train-tracks" class="hidden">
+            <line x1="126" y1="38" x2="126" y2="282" stroke="#475569" stroke-width="4" />
+            <line x1="194" y1="38" x2="194" y2="282" stroke="#475569" stroke-width="4" />
+            <g id="svg-track-ties" class="animate-tracks tracks-paused" stroke="#000000" stroke-width="3">
+              <line x1="114" y1="48" x2="206" y2="48" />
+              <line x1="114" y1="70" x2="206" y2="70" />
+              <line x1="114" y1="92" x2="206" y2="92" />
+              <line x1="114" y1="114" x2="206" y2="114" />
+              <line x1="114" y1="136" x2="206" y2="136" />
+              <line x1="114" y1="158" x2="206" y2="158" />
+              <line x1="114" y1="180" x2="206" y2="180" />
+              <line x1="114" y1="202" x2="206" y2="202" />
+              <line x1="114" y1="224" x2="206" y2="224" />
+              <line x1="114" y1="246" x2="206" y2="246" />
+              <line x1="114" y1="268" x2="206" y2="268" />
+            </g>
+          </g>
+
+          <!-- Animated Sunbeams (rotated dynamically to relativeAngle) -->
+          <g id="svg-sun-rays">
+            <line class="animate-sunbeam" x1="160" y1="30" x2="160" y2="72" stroke="#F97316" stroke-width="4" stroke-dasharray="6 6" />
+            <line class="animate-sunbeam" x1="138" y1="38" x2="147" y2="74" stroke="#F97316" stroke-width="3" stroke-dasharray="6 6" />
+            <line class="animate-sunbeam" x1="182" y1="38" x2="173" y2="74" stroke="#F97316" stroke-width="3" stroke-dasharray="6 6" />
+          </g>
+
+          <!-- ==================== BUS SHAPE ==================== -->
+          <g id="shape-bus">
+            <rect x="106" y="76" width="114" height="174" rx="18" fill="#000000" />
+            <rect x="102" y="72" width="116" height="176" rx="18" fill="#FFFFFF" stroke="#000000" stroke-width="3.5" />
+            <path d="M 110 92 Q 160 76 210 92 L 204 108 Q 160 98 116 108 Z" fill="#CBD5E1" stroke="#000000" stroke-width="2.5" />
+            <polygon points="160,55 151,70 169,70" fill="#000000" />
+            <rect class="zone-left" x="109" y="113" width="44" height="122" rx="8" fill="#DCFCE7" stroke="#000000" stroke-width="2" />
+            <g class="seats-left animate-seat-glow" stroke="#000000" stroke-width="2">
+              <rect x="115" y="120" width="32" height="20" rx="4" fill="#22C55E" />
+              <rect x="115" y="147" width="32" height="20" rx="4" fill="#22C55E" />
+              <rect x="115" y="174" width="32" height="20" rx="4" fill="#22C55E" />
+              <rect x="115" y="201" width="32" height="20" rx="4" fill="#22C55E" />
+            </g>
+            <line x1="160" y1="114" x2="160" y2="234" stroke="#000000" stroke-width="1.5" stroke-dasharray="3 3" opacity="0.4" />
+            <rect class="zone-right" x="167" y="113" width="44" height="122" rx="8" fill="#FEF3C7" stroke="#000000" stroke-width="2" />
+            <g class="seats-right" stroke="#000000" stroke-width="2">
+              <rect x="173" y="120" width="32" height="20" rx="4" fill="#F97316" />
+              <rect x="173" y="147" width="32" height="20" rx="4" fill="#F97316" />
+              <rect x="173" y="174" width="32" height="20" rx="4" fill="#F97316" />
+              <rect x="173" y="201" width="32" height="20" rx="4" fill="#F97316" />
+            </g>
+            <text x="131" y="232" text-anchor="middle" font-size="9" font-weight="900" fill="#000">LEFT</text>
+            <text x="189" y="232" text-anchor="middle" font-size="9" font-weight="900" fill="#000">RIGHT</text>
+            <rect x="122" y="238" width="76" height="5" rx="2" fill="#94A3B8" stroke="#000000" stroke-width="1.5" />
+          </g>
+
+          <!-- ==================== CAR SHAPE ==================== -->
+          <g id="shape-car" class="hidden">
+            <!-- Side mirrors -->
+            <rect x="96" y="126" width="14" height="8" rx="3" fill="#000000" />
+            <rect x="210" y="126" width="14" height="8" rx="3" fill="#000000" />
+            <!-- Shadow & Car Body -->
+            <rect x="112" y="80" width="102" height="164" rx="26" fill="#000000" />
+            <rect x="108" y="76" width="104" height="164" rx="26" fill="#FFFFFF" stroke="#000000" stroke-width="3.5" />
+            <!-- Headlights -->
+            <ellipse cx="126" cy="84" rx="8" ry="4" fill="#FACC15" stroke="#000" stroke-width="1.5" />
+            <ellipse cx="194" cy="84" rx="8" ry="4" fill="#FACC15" stroke="#000" stroke-width="1.5" />
+            <polygon points="160,55 151,70 169,70" fill="#000000" />
+            <!-- Windshield -->
+            <path d="M 118 112 Q 160 98 202 112 L 196 130 Q 160 122 124 130 Z" fill="#CBD5E1" stroke="#000000" stroke-width="2.5" />
+            <!-- Left & Right Cabin Zones -->
+            <rect class="zone-left" x="115" y="134" width="42" height="84" rx="10" fill="#DCFCE7" stroke="#000000" stroke-width="2" />
+            <g class="seats-left animate-seat-glow" stroke="#000000" stroke-width="2">
+              <rect x="121" y="140" width="30" height="28" rx="6" fill="#22C55E" />
+              <rect x="121" y="176" width="30" height="30" rx="6" fill="#22C55E" />
+            </g>
+            <rect class="zone-right" x="163" y="134" width="42" height="84" rx="10" fill="#FEF3C7" stroke="#000000" stroke-width="2" />
+            <g class="seats-right" stroke="#000000" stroke-width="2">
+              <rect x="169" y="140" width="30" height="28" rx="6" fill="#F97316" />
+              <rect x="169" y="176" width="30" height="30" rx="6" fill="#F97316" />
+            </g>
+            <text x="136" y="214" text-anchor="middle" font-size="8.5" font-weight="900" fill="#000">LEFT</text>
+            <text x="184" y="214" text-anchor="middle" font-size="8.5" font-weight="900" fill="#000">RIGHT</text>
+            <!-- Rear Window -->
+            <path d="M 124 222 Q 160 228 196 222 L 192 232 Q 160 236 128 232 Z" fill="#94A3B8" stroke="#000000" stroke-width="2" />
+          </g>
+
+          <!-- ==================== TRAIN SHAPE ==================== -->
+          <g id="shape-train" class="hidden">
+            <!-- Sleek Bullet Train Body -->
+            <path d="M 118 258 L 118 118 Q 118 68 164 60 Q 210 68 210 118 L 210 258 Z" fill="#000000" />
+            <path d="M 114 254 L 114 114 Q 114 64 160 56 Q 206 64 206 114 L 206 254 Z" fill="#FFFFFF" stroke="#000000" stroke-width="3.5" />
+            <!-- Nose Cockpit Glass -->
+            <path d="M 126 106 Q 160 72 194 106 L 188 118 Q 160 102 132 118 Z" fill="#334155" stroke="#000000" stroke-width="2.5" />
+            <polygon points="160,40 151,52 169,52" fill="#000000" />
+            <!-- Left & Right Train Passenger Zones -->
+            <rect class="zone-left" x="120" y="124" width="37" height="122" rx="6" fill="#DCFCE7" stroke="#000000" stroke-width="2" />
+            <g class="seats-left animate-seat-glow" stroke="#000000" stroke-width="2">
+              <rect x="125" y="130" width="27" height="18" rx="3" fill="#22C55E" />
+              <rect x="125" y="155" width="27" height="18" rx="3" fill="#22C55E" />
+              <rect x="125" y="180" width="27" height="18" rx="3" fill="#22C55E" />
+              <rect x="125" y="205" width="27" height="18" rx="3" fill="#22C55E" />
+            </g>
+            <line x1="160" y1="125" x2="160" y2="245" stroke="#000000" stroke-width="1.5" stroke-dasharray="3 3" opacity="0.4" />
+            <rect class="zone-right" x="163" y="124" width="37" height="122" rx="6" fill="#FEF3C7" stroke="#000000" stroke-width="2" />
+            <g class="seats-right" stroke="#000000" stroke-width="2">
+              <rect x="168" y="130" width="27" height="18" rx="3" fill="#F97316" />
+              <rect x="168" y="155" width="27" height="18" rx="3" fill="#F97316" />
+              <rect x="168" y="180" width="27" height="18" rx="3" fill="#F97316" />
+              <rect x="168" y="205" width="27" height="18" rx="3" fill="#F97316" />
+            </g>
+            <text x="138" y="238" text-anchor="middle" font-size="8.5" font-weight="900" fill="#000">LEFT</text>
+            <text x="182" y="238" text-anchor="middle" font-size="8.5" font-weight="900" fill="#000">RIGHT</text>
+            <!-- Rear Car Connector -->
+            <rect x="142" y="254" width="36" height="8" fill="#64748B" stroke="#000" stroke-width="2" />
+          </g>
+
+          <!-- Orbiting Sun / Moon Group -->
+          <g id="svg-celestial" transform="translate(160, 30)">
+            <g class="animate-sun-pulse">
+              <circle id="svg-sun-halo" cx="0" cy="0" r="20" fill="#FACC15" stroke="#000000" stroke-width="2.5" />
+              <circle id="svg-sun-core" cx="0" cy="0" r="12" fill="#F97316" stroke="#000000" stroke-width="2" />
+            </g>
+            <path id="svg-moon-icon" d="M -5 -10 A 11 11 0 1 0 10 5 A 8 8 0 1 1 -5 -10 Z" fill="#E2E8F0" stroke="#000000" stroke-width="2" class="hidden" />
+            <!-- Drifting Cloud Overlay (appears when Open-Meteo cloud_cover >= 30%) -->
+            <g id="svg-cloud-cover" class="hidden animate-cloud">
+              <path d="M -18 10 Q -24 10 -24 4 Q -24 -2 -17 -3 Q -14 -11 -4 -10 Q 5 -14 11 -6 Q 19 -6 19 2 Q 19 10 11 10 Z"
+                fill="#FFFFFF" stroke="#000000" stroke-width="2.2" opacity="0.95" />
+            </g>
+          </g>
+        </svg>
+      </div>
+
+      <!-- Legend -->
+      <div class="flex items-center justify-center gap-4 text-xs font-extrabold">
+        <div class="flex items-center gap-1.5">
+          <span class="w-4 h-4 inline-block bg-[#22C55E] border-2 border-black"></span>
+          <span>SHADED (SIT HERE)</span>
+        </div>
+        <div class="flex items-center gap-1.5">
+          <span class="w-4 h-4 inline-block bg-[#F97316] border-2 border-black"></span>
+          <span>SUNNY SIDE</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TRIP SHADE TIMELINE ==================== -->
+    <section id="timeline-section" class="hidden space-y-4">
+      <div class="nb-card bg-white p-4 space-y-3">
+        <div class="flex items-start justify-between gap-2 border-b-[2.5px] border-black pb-2.5">
+          <div>
+            <h2 class="font-black text-base uppercase tracking-tight">Trip Shade Timeline</h2>
+            <p id="trip-meta" class="text-xs font-bold text-black/75 tabular-nums"></p>
+          </div>
+          <span id="switch-count-badge"
+            class="text-[11px] font-black uppercase px-2 py-1 border-2 border-black bg-[#FACC15] shrink-0">
+          </span>
+        </div>
+
+        <div id="no-switch-banner" class="hidden bg-[#DCFCE7] border-2 border-black p-3 font-black text-sm">
+        </div>
+
+        <div id="timeline-list" class="space-y-2.5"></div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ==================== STICKY BOTTOM READOUT ==================== -->
+  <footer class="fixed bottom-0 left-0 right-0 bg-[#FFFDF5] border-t-[3px] border-black z-30">
+    <div class="max-w-lg mx-auto px-3 py-2 flex items-center justify-between gap-2">
+      <div class="grid grid-cols-4 gap-1.5 flex-1 text-center">
+        <div class="bg-white border-2 border-black py-1 px-0.5">
+          <div class="text-[8.5px] font-black uppercase text-black/60 leading-none">Sun Az</div>
+          <div id="readout-az" class="text-[11px] font-black tabular-nums mt-0.5">--°</div>
+        </div>
+        <div class="bg-white border-2 border-black py-1 px-0.5">
+          <div class="text-[8.5px] font-black uppercase text-black/60 leading-none">Sun Alt</div>
+          <div id="readout-alt" class="text-[11px] font-black tabular-nums mt-0.5">--°</div>
+        </div>
+        <div class="bg-white border-2 border-black py-1 px-0.5">
+          <div class="text-[8.5px] font-black uppercase text-black/60 leading-none">Heading</div>
+          <div id="readout-hdg" class="text-[11px] font-black tabular-nums mt-0.5">--°</div>
+        </div>
+        <div class="bg-white border-2 border-black py-1 px-0.5">
+          <div class="text-[8.5px] font-black uppercase text-black/60 leading-none">Sky</div>
+          <div id="readout-sky" class="text-[11px] font-black tabular-nums mt-0.5">--%</div>
+        </div>
+      </div>
+
+      <div id="readout-badge"
+        class="nb-card-sm bg-[#22C55E] text-black font-black text-xs sm:text-sm uppercase px-2.5 py-2 shrink-0 tracking-tight">
+        SIT LEFT
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // ============================================================
+      // 1. CONSTANTS & STATE
+      // ============================================================
+      const DEFAULT_COORDS = { lat: 24.4539, lng: 54.3773, name: 'Abu Dhabi (Default)' };
+
+      const state = {
+        mode: 'plan', // 'plan' | 'live'
+        vehicle: 'bus', // 'car' | 'bus' | 'train'
+        mapPickTarget: 'origin', // 'origin' | 'dest'
+        origin: null,
+        dest: null,
+        weatherData: null, // Open-Meteo response
+        timelineSegments: [],
+        playbackSamples: [], // Fine-grained samples for smooth animation
+        activeSegmentIdx: 0,
+        player: {
+          playing: false,
+          progress: 0, // 0..100
+          speed: 1,
+          rafId: null,
+          lastFrameTs: 0
+        },
+        live: {
+          lat: DEFAULT_COORDS.lat,
+          lng: DEFAULT_COORDS.lng,
+          prevGps: null,
+          heading: 0,
+          source: 'manual',
+          watchId: null,
+          compassActive: false,
+          compassHandler: null,
+          smoothedSin: 0,
+          smoothedCos: 1
+        }
+      };
+
+      // ============================================================
+      // 2. DOM REFERENCES
+      // ============================================================
+      const el = {
+        locationPill: document.getElementById('location-pill'),
+        tabPlan: document.getElementById('tab-plan'),
+        tabLive: document.getElementById('tab-live'),
+        panelPlan: document.getElementById('panel-plan'),
+        panelLive: document.getElementById('panel-live'),
+
+        btnMapPickOrigin: document.getElementById('btn-map-pick-origin'),
+        btnMapPickDest: document.getElementById('btn-map-pick-dest'),
+        mapHint: document.getElementById('map-hint'),
+
+        inputOrigin: document.getElementById('input-origin'),
+        inputDest: document.getElementById('input-dest'),
+        originResults: document.getElementById('origin-results'),
+        destResults: document.getElementById('dest-results'),
+        inputDatetime: document.getElementById('input-datetime'),
+        btnUseGps: document.getElementById('btn-use-gps'),
+        btnSwap: document.getElementById('btn-swap'),
+        btnTimeNow: document.getElementById('btn-time-now'),
+        btnDemoRoute: document.getElementById('btn-demo-route'),
+        btnAnalyze: document.getElementById('btn-analyze'),
+        planError: document.getElementById('plan-error'),
+
+        weatherLocalTime: document.getElementById('weather-local-time'),
+        weatherBadge: document.getElementById('weather-badge'),
+        wTemp: document.getElementById('w-temp'),
+        wClouds: document.getElementById('w-clouds'),
+        wRad: document.getElementById('w-rad'),
+        wUv: document.getElementById('w-uv'),
+        weatherSunSummary: document.getElementById('weather-sun-summary'),
+
+        liveSourceBadge: document.getElementById('live-source-badge'),
+        liveGpsStatus: document.getElementById('live-gps-status'),
+        btnLiveGps: document.getElementById('btn-live-gps'),
+        btnPhoneCompass: document.getElementById('btn-phone-compass'),
+        sliderHeading: document.getElementById('slider-heading'),
+        sliderHeadingVal: document.getElementById('slider-heading-val'),
+
+        previewLabel: document.getElementById('preview-label'),
+        verdictHeadline: document.getElementById('verdict-headline'),
+        verdictSubpill: document.getElementById('verdict-subpill'),
+        advisoryNote: document.getElementById('advisory-note'),
+
+        playerControls: document.getElementById('player-controls'),
+        btnPlayToggle: document.getElementById('btn-play-toggle'),
+        playerTimeReadout: document.getElementById('player-time-readout'),
+        btnSpeedToggle: document.getElementById('btn-speed-toggle'),
+        playerScrubber: document.getElementById('player-scrubber'),
+        playerRoadName: document.getElementById('player-road-name'),
+
+        shapeBus: document.getElementById('shape-bus'),
+        shapeCar: document.getElementById('shape-car'),
+        shapeTrain: document.getElementById('shape-train'),
+        svgTrainTracks: document.getElementById('svg-train-tracks'),
+        svgTrackTies: document.getElementById('svg-track-ties'),
+
+        svgSunRays: document.getElementById('svg-sun-rays'),
+        svgCelestial: document.getElementById('svg-celestial'),
+        svgSunHalo: document.getElementById('svg-sun-halo'),
+        svgSunCore: document.getElementById('svg-sun-core'),
+        svgMoonIcon: document.getElementById('svg-moon-icon'),
+        svgCloudCover: document.getElementById('svg-cloud-cover'),
+
+        timelineSection: document.getElementById('timeline-section'),
+        tripMeta: document.getElementById('trip-meta'),
+        switchCountBadge: document.getElementById('switch-count-badge'),
+        noSwitchBanner: document.getElementById('no-switch-banner'),
+        timelineList: document.getElementById('timeline-list'),
+
+        readoutAz: document.getElementById('readout-az'),
+        readoutAlt: document.getElementById('readout-alt'),
+        readoutHdg: document.getElementById('readout-hdg'),
+        readoutSky: document.getElementById('readout-sky'),
+        readoutBadge: document.getElementById('readout-badge')
+      };
+
+      // ============================================================
+      // 3. MATH & SOLAR HELPERS
+      // ============================================================
+      const toRad = (d) => (d * Math.PI) / 180;
+      const toDeg = (r) => (r * 180) / Math.PI;
+
+      function haversineMeters(lat1, lng1, lat2, lng2) {
+        const R = 6371000;
+        const dLat = toRad(lat2 - lat1);
+        const dLng = toRad(lng2 - lng1);
+        const a = Math.sin(dLat / 2) ** 2 + Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLng / 2) ** 2;
+        return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+      }
+
+      function getBearing(lat1, lng1, lat2, lng2) {
+        const φ1 = toRad(lat1), φ2 = toRad(lat2), Δλ = toRad(lng2 - lng1);
+        const y = Math.sin(Δλ) * Math.cos(φ2);
+        const x = Math.cos(φ1) * Math.sin(φ2) - Math.sin(φ1) * Math.cos(φ2) * Math.cos(Δλ);
+        return (toDeg(Math.atan2(y, x)) + 360) % 360;
+      }
+
+      function compassCardinal(deg) {
+        return ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'][Math.round(((deg % 360) / 45)) % 8];
+      }
+
+      // ============================================================
+      // 4. OPEN-METEO WEATHER & LOCATION TIMEZONE API (FREE, NO KEY)
+      // ============================================================
+      const WMO_MAP = {
+        0: 'Clear Sky ☀️',
+        1: 'Mainly Clear 🌤',
+        2: 'Partly Cloudy ⛅',
+        3: 'Overcast ☁️',
+        45: 'Foggy 🌫',
+        48: 'Rime Fog 🌫',
+        51: 'Light Drizzle 🌦',
+        53: 'Drizzle 🌦',
+        55: 'Heavy Drizzle 🌧',
+        61: 'Light Rain 🌧',
+        63: 'Moderate Rain 🌧',
+        65: 'Heavy Rain ⛈',
+        71: 'Light Snow 🌨',
+        80: 'Rain Showers 🌦',
+        81: 'Showers 🌧',
+        95: 'Thunderstorm ⛈'
+      };
+
+      async function fetchWeatherForLocation(lat, lng) {
+        try {
+          const url =
+            `https://api.open-meteo.com/v1/forecast?latitude=${lat.toFixed(4)}&longitude=${lng.toFixed(4)}` +
+            `&hourly=temperature_2m,weather_code,cloud_cover,direct_radiation,uv_index` +
+            `&current=temperature_2m,weather_code,cloud_cover,direct_radiation,is_day` +
+            `&timezone=auto&forecast_days=16`;
+          const res = await fetch(url);
+          if (!res.ok) throw new Error('Weather API unavailable');
+          const data = await res.json();
+          state.weatherData = data;
+          return data;
+        } catch {
+          state.weatherData = null;
+          return null;
+        }
+      }
+
+      function getWeatherAtTimestamp(ts) {
+        const w = state.weatherData;
+        if (!w || !w.hourly || !w.hourly.time) {
+          return {
+            available: false,
+            cloudCover: null,
+            directRadiation: null,
+            uvIndex: null,
+            temp: null,
+            label: 'Clear Estimate',
+            sunBlockedByClouds: false,
+            utcOffsetSec: -new Date().getTimezoneOffset() * 60,
+            tzAbbrev: ''
+          };
+        }
+
+        const offsetSec = w.utc_offset_seconds || 0;
+        const localWall = new Date(ts.getTime() + offsetSec * 1000);
+        const targetHourIso = localWall.toISOString().slice(0, 13) + ':00';
+
+        let idx = w.hourly.time.indexOf(targetHourIso);
+        if (idx === -1) {
+          // Fallback to current if date is beyond 16 days
+          const cur = w.current || {};
+          const cc = typeof cur.cloud_cover === 'number' ? cur.cloud_cover : 10;
+          const rad = typeof cur.direct_radiation === 'number' ? cur.direct_radiation : 400;
+          const code = cur.weather_code ?? 0;
+          return {
+            available: true,
+            outOfRange: true,
+            cloudCover: cc,
+            directRadiation: rad,
+            uvIndex: null,
+            temp: cur.temperature_2m ?? null,
+            label: WMO_MAP[code] || 'Clear',
+            sunBlockedByClouds: cc >= 75 || (code >= 51 && code <= 99),
+            utcOffsetSec: offsetSec,
+            tzAbbrev: w.timezone_abbreviation || ''
+          };
+        }
+
+        const cloudCover = w.hourly.cloud_cover[idx] ?? 0;
+        const directRadiation = w.hourly.direct_radiation[idx] ?? 0;
+        const uvIndex = w.hourly.uv_index[idx] ?? 0;
+        const temp = w.hourly.temperature_2m[idx] ?? null;
+        const code = w.hourly.weather_code[idx] ?? 0;
+
+        const sunBlockedByClouds = cloudCover >= 75 || (code >= 45 && code <= 99) || (directRadiation < 60 && cloudCover >= 60);
+
+        return {
+          available: true,
+          outOfRange: false,
+          cloudCover,
+          directRadiation,
+          uvIndex,
+          temp,
+          label: WMO_MAP[code] || (cloudCover > 70 ? 'Cloudy ☁️' : 'Sunny ☀️'),
+          sunBlockedByClouds,
+          utcOffsetSec: offsetSec,
+          tzAbbrev: w.timezone_abbreviation || ''
+        };
+      }
+
+      function formatLocationClock(ts, includeDate = false) {
+        const offsetSec = state.weatherData ? (state.weatherData.utc_offset_seconds || 0) : (-new Date().getTimezoneOffset() * 60);
+        const wall = new Date(ts.getTime() + offsetSec * 1000);
+        const timeStr = wall.toLocaleTimeString([], { timeZone: 'UTC', hour: 'numeric', minute: '2-digit' });
+        if (!includeDate) return timeStr;
+        const dateStr = wall.toLocaleDateString([], { timeZone: 'UTC', weekday: 'short', month: 'short', day: 'numeric' });
+        const tz = state.weatherData && state.weatherData.timezone_abbreviation ? ` (${state.weatherData.timezone_abbreviation})` : '';
+        return `${dateStr} • ${timeStr}${tz}`;
+      }
+
+      function updateWeatherUI(ts) {
+        const wx = getWeatherAtTimestamp(ts);
+        el.weatherLocalTime.textContent = formatLocationClock(ts, true);
+
+        if (!wx.available) {
+          el.weatherBadge.textContent = 'CLEAR ESTIMATE';
+          el.wTemp.textContent = '--°C';
+          el.wClouds.textContent = '--%';
+          el.wRad.textContent = '-- W/m²';
+          el.wUv.textContent = '--';
+          el.weatherSunSummary.textContent = 'Weather offline — calculating pure astronomical sun angles.';
+          return wx;
+        }
+
+        el.weatherBadge.textContent = wx.label;
+        el.wTemp.textContent = wx.temp !== null ? `${Math.round(wx.temp)}°C` : '--';
+        el.wClouds.textContent = `${Math.round(wx.cloudCover)}%`;
+        el.wRad.textContent = `${Math.round(wx.directRadiation)} W/m²`;
+        el.wUv.textContent = wx.uvIndex !== null ? wx.uvIndex.toFixed(1) : '--';
+
+        if (wx.outOfRange) {
+          el.weatherSunSummary.textContent = 'Selected date is >16 days ahead — showing current sky baseline + exact future sun position.';
+        } else if (wx.sunBlockedByClouds) {
+          el.weatherSunSummary.textContent = `☁️ Heavy clouds (${wx.cloudCover}% cover, ${Math.round(wx.directRadiation)} W/m²) — direct sun is mostly diffused/blocked!`;
+        } else if (wx.cloudCover >= 30 || wx.directRadiation < 250) {
+          el.weatherSunSummary.textContent = `⛅ Partly sunny (${wx.cloudCover}% clouds, ${Math.round(wx.directRadiation)} W/m²) — moderate glare on the sunny side.`;
+        } else {
+          el.weatherSunSummary.textContent = `☀️ Strong direct sun (${wx.cloudCover}% clouds, ${Math.round(wx.directRadiation)} W/m²) — pick the shaded side!`;
+        }
+        return wx;
+      }
+
+      // ============================================================
+      // 5. SUN + WEATHER EVALUATION
+      // ============================================================
+      function evaluateSunShade(timestamp, lat, lng, busBearing) {
+        const pos = SunCalc.getPosition(timestamp, lat, lng);
+        const sunAltitude = toDeg(pos.altitude);
+        const sunAzimuth = ((toDeg(pos.azimuth) + 180) + 360) % 360;
+        const normalizedBearing = ((busBearing % 360) + 360) % 360;
+        const relativeAngle = (sunAzimuth - normalizedBearing + 360) % 360;
+        const wx = getWeatherAtTimestamp(timestamp);
+
+        let side, badgeText, headlineText, advisory = '';
+
+        if (sunAltitude <= 0) {
+          side = 'NIGHT';
+          badgeText = 'ANY SEAT';
+          headlineText = 'Nighttime — Any seat is shaded';
+          advisory = 'Sun is below the horizon.';
+        } else if (sunAltitude > 70) {
+          side = 'OVERHEAD';
+          badgeText = 'EITHER SIDE';
+          headlineText = 'Sun is nearly overhead';
+          advisory = 'Sun altitude > 70° — either side is mostly fine.';
+        } else if (relativeAngle >= 0 && relativeAngle < 180) {
+          side = 'LEFT';
+          badgeText = wx.sunBlockedByClouds ? 'LEFT (CLOUDY)' : 'SIT LEFT';
+          headlineText = wx.sunBlockedByClouds ? 'Sit LEFT (Sky is Cloudy)' : 'Sit on the LEFT';
+        } else {
+          side = 'RIGHT';
+          badgeText = wx.sunBlockedByClouds ? 'RIGHT (CLOUDY)' : 'SIT RIGHT';
+          headlineText = wx.sunBlockedByClouds ? 'Sit RIGHT (Sky is Cloudy)' : 'Sit on the RIGHT';
+        }
+
+        if (sunAltitude > 0 && sunAltitude <= 70) {
+          if (wx.sunBlockedByClouds) {
+            advisory = `☁️ ${wx.cloudCover}% cloud cover blocks direct sun — either side is comfortable, ${side} is best if clouds clear.`;
+          } else if (relativeAngle <= 15 || relativeAngle >= 345) {
+            advisory = 'Sun is mostly ahead (front windshield glare).';
+          } else if (relativeAngle >= 165 && relativeAngle <= 195) {
+            advisory = 'Sun is mostly behind (rear window).';
+          }
+        }
+
+        return {
+          timestamp, lat, lng,
+          busBearing: normalizedBearing,
+          sunAzimuth, sunAltitude, relativeAngle,
+          side, badgeText, headlineText, advisory,
+          weather: wx
+        };
+      }
+
+      // ============================================================
+      // 6. INTERACTIVE LEAFLET MAP SETUP
+      // ============================================================
+      const map = L.map('map', { zoomControl: true }).setView([DEFAULT_COORDS.lat, DEFAULT_COORDS.lng], 12);
+      L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        maxZoom: 19,
+        attribution: '&copy; OpenStreetMap'
+      }).addTo(map);
+
+      let markerOrigin = null;
+      let markerDest = null;
+      let routeLayer = null;
+      let switchMarkersLayer = L.layerGroup().addTo(map);
+      let vehicleMapMarker = null;
+
+      function makePinIcon(letter, bg) {
+        return L.divIcon({
+          className: '',
+          html: `<div style="width:28px;height:28px;background:${bg};border:3px solid #000;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:13px;box-shadow:2px 2px 0 #000;">${letter}</div>`,
+          iconSize: [28, 28],
+          iconAnchor: [14, 14]
+        });
+      }
+
+      function setMapPin(type, lat, lng) {
+        if (type === 'origin') {
+          if (markerOrigin) markerOrigin.setLatLng([lat, lng]);
+          else markerOrigin = L.marker([lat, lng], { icon: makePinIcon('A', '#22C55E') }).addTo(map);
+        } else {
+          if (markerDest) markerDest.setLatLng([lat, lng]);
+          else markerDest = L.marker([lat, lng], { icon: makePinIcon('B', '#F97316') }).addTo(map);
+        }
+      }
+
+      function setMapPickTarget(target) {
+        state.mapPickTarget = target;
+        el.btnMapPickOrigin.classList.toggle('bg-[#DCFCE7]', target === 'origin');
+        el.btnMapPickOrigin.classList.toggle('bg-white', target !== 'origin');
+        el.btnMapPickDest.classList.toggle('bg-[#FEF3C7]', target === 'dest');
+        el.btnMapPickDest.classList.toggle('bg-white', target !== 'dest');
+      }
+
+      el.btnMapPickOrigin.addEventListener('click', () => setMapPickTarget('origin'));
+      el.btnMapPickDest.addEventListener('click', () => setMapPickTarget('dest'));
+
+      map.on('click', async (e) => {
+        const { lat, lng } = e.latlng;
+        const target = state.mapPickTarget;
+        setMapPin(target, lat, lng);
+        const rev = await nominatimReverse(lat, lng);
+        const label = rev || `Pinned (${lat.toFixed(4)}, ${lng.toFixed(4)})`;
+
+        if (target === 'origin') {
+          state.origin = { lat, lng, label };
+          el.inputOrigin.value = label;
+          await fetchWeatherForLocation(lat, lng);
+          updateWeatherUI(getSelectedDepartureDate());
+          setMapPickTarget('dest'); // Auto-advance to B for convenience!
+        } else {
+          state.dest = { lat, lng, label };
+          el.inputDest.value = label;
+        }
+      });
+
+      function updateVehicleMapMarker(lat, lng, heading) {
+        const emoji = state.vehicle === 'car' ? '🚗' : state.vehicle === 'train' ? '🚆' : '🚌';
+        const html = `<div style="width:34px;height:34px;background:#FACC15;border:3px solid #000;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:17px;box-shadow:2px 2px 0 #000;transform:rotate(0deg);">${emoji}</div>`;
+        if (!vehicleMapMarker) {
+          vehicleMapMarker = L.marker([lat, lng], {
+            icon: L.divIcon({ className: '', html, iconSize: [34, 34], iconAnchor: [17, 17] }),
+            zIndexOffset: 900
+          }).addTo(map);
+        } else {
+          vehicleMapMarker.setLatLng([lat, lng]);
+          vehicleMapMarker.setIcon(L.divIcon({ className: '', html, iconSize: [34, 34], iconAnchor: [17, 17] }));
+        }
+      }
+
+      // ============================================================
+      // 7. VEHICLE SVG & VISUAL UPDATER
+      // ============================================================
+      function switchVehicleShape(vehicle) {
+        state.vehicle = vehicle;
+        document.querySelectorAll('.vehicle-btn').forEach((btn) => {
+          const active = btn.dataset.vehicle === vehicle;
+          btn.classList.toggle('bg-black', active);
+          btn.classList.toggle('text-[#FACC15]', active);
+          btn.classList.toggle('bg-white', !active);
+          btn.classList.toggle('text-black', !active);
+        });
+
+        el.shapeBus.classList.toggle('hidden', vehicle !== 'bus');
+        el.shapeCar.classList.toggle('hidden', vehicle !== 'car');
+        el.shapeTrain.classList.toggle('hidden', vehicle !== 'train');
+        el.svgTrainTracks.classList.toggle('hidden', vehicle !== 'train');
+
+        if (state.mode === 'live') {
+          updateLiveDisplay();
+        } else if (state.playbackSamples.length) {
+          renderPlaybackAtProgress(state.player.progress);
+        } else {
+          const eval0 = evaluateSunShade(getSelectedDepartureDate(), state.live.lat, state.live.lng, 0);
+          updateVisualDisplay(eval0, `PREVIEW • ${vehicle.toUpperCase()}`);
+        }
+      }
+
+      document.querySelectorAll('.vehicle-btn').forEach((btn) => {
+        btn.addEventListener('click', () => switchVehicleShape(btn.dataset.vehicle));
+      });
+
+      function updateVisualDisplay(evaluation, labelText) {
+        const { sunAzimuth, sunAltitude, busBearing, relativeAngle, side, badgeText, headlineText, advisory, weather } = evaluation;
+
+        el.previewLabel.textContent = labelText || `PREVIEW • ${state.vehicle.toUpperCase()}`;
+        el.verdictHeadline.textContent = headlineText;
+        el.verdictSubpill.innerHTML =
+          `Sun: ${Math.round(sunAzimuth)}° ${compassCardinal(sunAzimuth)}<br>` +
+          `${state.vehicle.toUpperCase()}: ${Math.round(busBearing)}° ${compassCardinal(busBearing)}`;
+
+        if (advisory) {
+          el.advisoryNote.textContent = advisory;
+          el.advisoryNote.classList.remove('hidden');
+        } else {
+          el.advisoryNote.classList.add('hidden');
+        }
+
+        // Bottom Sticky Readout
+        el.readoutAz.textContent = `${Math.round(sunAzimuth)}°`;
+        el.readoutAlt.textContent = `${Math.round(sunAltitude)}°`;
+        el.readoutHdg.textContent = `${Math.round(busBearing)}° ${compassCardinal(busBearing)}`;
+        el.readoutSky.textContent = weather && weather.cloudCover !== null ? `${Math.round(weather.cloudCover)}% ☁` : '--';
+        el.readoutBadge.textContent = badgeText;
+
+        el.readoutBadge.classList.remove('bg-[#22C55E]', 'bg-[#FACC15]', 'bg-slate-200', 'text-black');
+        if (side === 'LEFT' || side === 'RIGHT') {
+          el.readoutBadge.classList.add(weather && weather.sunBlockedByClouds ? 'bg-[#FACC15]' : 'bg-[#22C55E]', 'text-black');
+        } else if (side === 'OVERHEAD') {
+          el.readoutBadge.classList.add('bg-[#FACC15]', 'text-black');
+        } else {
+          el.readoutBadge.classList.add('bg-slate-200', 'text-black');
+        }
+
+        // Orbiting Celestial Icon
+        const R = 130;
+        const rad = toRad(relativeAngle);
+        const cx = 160 + R * Math.sin(rad);
+        const cy = 160 - R * Math.cos(rad);
+        el.svgCelestial.setAttribute('transform', `translate(${cx.toFixed(1)}, ${cy.toFixed(1)})`);
+        el.svgSunRays.setAttribute('transform', `rotate(${relativeAngle.toFixed(1)}, 160, 160)`);
+
+        const cloudsActive = weather && weather.cloudCover !== null && weather.cloudCover >= 30 && side !== 'NIGHT';
+        el.svgCloudCover.classList.toggle('hidden', !cloudsActive);
+
+        if (side === 'NIGHT') {
+          el.svgSunHalo.classList.add('hidden');
+          el.svgSunCore.classList.add('hidden');
+          el.svgSunRays.classList.add('hidden');
+          el.svgMoonIcon.classList.remove('hidden');
+        } else {
+          el.svgSunHalo.classList.remove('hidden');
+          el.svgSunCore.classList.remove('hidden');
+          const hideRays = side === 'OVERHEAD' || (weather && weather.sunBlockedByClouds);
+          el.svgSunRays.classList.toggle('hidden', hideRays);
+          el.svgMoonIcon.classList.add('hidden');
+        }
+
+        // Colorize active vehicle's Left & Right zones + animated glow on shaded seats
+        const leftZones = document.querySelectorAll('.zone-left');
+        const rightZones = document.querySelectorAll('.zone-right');
+        const leftSeats = document.querySelectorAll('.seats-left');
+        const rightSeats = document.querySelectorAll('.seats-right');
+
+        const paintGroup = (zones, seats, zFill, sFill, glow) => {
+          zones.forEach((z) => z.setAttribute('fill', zFill));
+          seats.forEach((g) => {
+            g.classList.toggle('animate-seat-glow', glow);
+            g.querySelectorAll('rect').forEach((r) => r.setAttribute('fill', sFill));
+          });
+        };
+
+        if (side === 'LEFT') {
+          paintGroup(leftZones, leftSeats, '#DCFCE7', '#22C55E', true);
+          paintGroup(rightZones, rightSeats, '#FEF3C7', weather && weather.sunBlockedByClouds ? '#FCD34D' : '#F97316', false);
+        } else if (side === 'RIGHT') {
+          paintGroup(leftZones, leftSeats, '#FEF3C7', weather && weather.sunBlockedByClouds ? '#FCD34D' : '#F97316', false);
+          paintGroup(rightZones, rightSeats, '#DCFCE7', '#22C55E', true);
+        } else if (side === 'OVERHEAD') {
+          paintGroup(leftZones, leftSeats, '#FEF9C3', '#FACC15', false);
+          paintGroup(rightZones, rightSeats, '#FEF9C3', '#FACC15', false);
+        } else {
+          paintGroup(leftZones, leftSeats, '#E2E8F0', '#94A3B8', false);
+          paintGroup(rightZones, rightSeats, '#E2E8F0', '#94A3B8', false);
+        }
+      }
+
+      // ============================================================
+      // 8. NOMINATIM SEARCH & AUTOCOMPLETE
+      // ============================================================
+      const nominatimControllers = { origin: null, dest: null };
+
+      async function nominatimSearch(query, key) {
+        if (nominatimControllers[key]) nominatimControllers[key].abort();
+        const controller = new AbortController();
+        nominatimControllers[key] = controller;
+        const bLat = state.live.lat || DEFAULT_COORDS.lat;
+        const bLng = state.live.lng || DEFAULT_COORDS.lng;
+        const viewbox = `${(bLng - 1.5).toFixed(2)},${(bLat + 1.5).toFixed(2)},${(bLng + 1.5).toFixed(2)},${(bLat - 1.5).toFixed(2)}`;
+        const url = `https://nominatim.openstreetmap.org/search?format=jsonv2&q=${encodeURIComponent(query)}&limit=5&viewbox=${viewbox}`;
+        const res = await fetch(url, { signal: controller.signal, headers: { Accept: 'application/json' } });
+        if (!res.ok) throw new Error('Search failed');
+        return res.json();
+      }
+
+      async function nominatimReverse(lat, lng) {
+        try {
+          const res = await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lng}`);
+          if (!res.ok) return null;
+          const data = await res.json();
+          return data.display_name ? data.display_name.split(',').slice(0, 2).join(', ') : null;
+        } catch {
+          return null;
+        }
+      }
+
+      function setupAutocomplete(inputEl, dropdownEl, stateKey, searchKey) {
+        let timer = null;
+        inputEl.addEventListener('input', () => {
+          state[stateKey] = null;
+          const q = inputEl.value.trim();
+          clearTimeout(timer);
+          if (q.length < 3) { dropdownEl.classList.add('hidden'); return; }
+          timer = setTimeout(async () => {
+            try {
+              const items = await nominatimSearch(q, searchKey);
+              if (!items.length) {
+                dropdownEl.innerHTML = `<div class="p-2.5 text-xs font-bold text-black/60">No places found</div>`;
+                dropdownEl.classList.remove('hidden');
+                return;
+              }
+              dropdownEl.innerHTML = '';
+              items.forEach((item) => {
+                const label = item.display_name.split(',').slice(0, 3).join(', ');
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'w-full text-left p-2.5 text-xs font-bold hover:bg-[#FACC15] block';
+                btn.textContent = label;
+                btn.addEventListener('click', async () => {
+                  const lat = parseFloat(item.lat), lng = parseFloat(item.lon);
+                  state[stateKey] = { lat, lng, label };
+                  inputEl.value = label;
+                  dropdownEl.classList.add('hidden');
+                  setMapPin(stateKey, lat, lng);
+                  map.panTo([lat, lng]);
+                  if (stateKey === 'origin') {
+                    await fetchWeatherForLocation(lat, lng);
+                    updateWeatherUI(getSelectedDepartureDate());
+                  }
+                });
+                dropdownEl.appendChild(btn);
+              });
+              dropdownEl.classList.remove('hidden');
+            } catch {}
+          }, 400);
+        });
+        document.addEventListener('click', (e) => {
+          if (!dropdownEl.contains(e.target) && e.target !== inputEl) dropdownEl.classList.add('hidden');
+        });
+      }
+
+      setupAutocomplete(el.inputOrigin, el.originResults, 'origin', 'origin');
+      setupAutocomplete(el.inputDest, el.destResults, 'dest', 'dest');
+
+      // ============================================================
+      // 9. ROUTE BUILDING, TIMELINE & ANIMATED PLAYBACK
+      // ============================================================
+      function toLocalDatetimeInputValue(date) {
+        const pad = (n) => String(n).padStart(2, '0');
+        return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
+      }
+
+      function getSelectedDepartureDate() {
+        const v = el.inputDatetime.value;
+        const d = v ? new Date(v) : new Date();
+        return Number.isNaN(d.getTime()) ? new Date() : d;
+      }
+
+      function formatDuration(sec) {
+        const m = Math.max(1, Math.round(sec / 60));
+        if (m < 60) return `${m} min`;
+        return `${Math.floor(m / 60)}h ${m % 60}m`;
+      }
+
+      function buildTimedPolyline(route) {
+        const microSegments = [];
+        let elapsed = 0;
+        const legs = route.legs || [];
+        for (const leg of legs) {
+          for (const step of (leg.steps || [])) {
+            const coords = step.geometry && step.geometry.coordinates ? step.geometry.coordinates : [];
+            if (coords.length < 2) continue;
+            const subDists = [];
+            let stepDist = 0;
+            for (let i = 0; i < coords.length - 1; i++) {
+              const d = haversineMeters(coords[i][1], coords[i][0], coords[i + 1][1], coords[i + 1][0]);
+              subDists.push(d);
+              stepDist += d;
+            }
+            const stepDur = step.duration || 0;
+            const roadName = (step.name || '').trim();
+            for (let i = 0; i < coords.length - 1; i++) {
+              const d = subDists[i];
+              const dt = stepDist > 0 ? stepDur * (d / stepDist) : stepDur / (coords.length - 1);
+              if (dt <= 0 && d <= 0) continue;
+              microSegments.push({
+                tStart: elapsed, tEnd: elapsed + dt,
+                lat1: coords[i][1], lng1: coords[i][0],
+                lat2: coords[i + 1][1], lng2: coords[i + 1][0],
+                roadName
+              });
+              elapsed += dt;
+            }
+          }
+        }
+        return { microSegments, totalDuration: elapsed || route.duration || 600 };
+      }
+
+      function sampleAtTime(microSegments, t) {
+        if (t <= 0) return { lat: microSegments[0].lat1, lng: microSegments[0].lng1, roadName: microSegments[0].roadName };
+        const last = microSegments[microSegments.length - 1];
+        if (t >= last.tEnd) return { lat: last.lat2, lng: last.lng2, roadName: last.roadName };
+        let lo = 0, hi = microSegments.length - 1;
+        while (lo <= hi) {
+          const mid = (lo + hi) >> 1;
+          const s = microSegments[mid];
+          if (t < s.tStart) hi = mid - 1;
+          else if (t > s.tEnd) lo = mid + 1;
+          else {
+            const frac = (s.tEnd - s.tStart) > 0 ? (t - s.tStart) / (s.tEnd - s.tStart) : 0;
+            return {
+              lat: s.lat1 + (s.lat2 - s.lat1) * frac,
+              lng: s.lng1 + (s.lng2 - s.lng1) * frac,
+              roadName: s.roadName
+            };
+          }
+        }
+        return { lat: last.lat2, lng: last.lng2, roadName: last.roadName };
+      }
+
+      function buildSyntheticTrainRoute(origin, dest) {
+        const dist = haversineMeters(origin.lat, origin.lng, dest.lat, dest.lng);
+        const speedMs = 25; // ~90 km/h intercity train
+        const duration = Math.max(180, dist / speedMs);
+        const stepsCount = 20;
+        const coords = [];
+        for (let i = 0; i <= stepsCount; i++) {
+          const f = i / stepsCount;
+          coords.push([origin.lng + (dest.lng - origin.lng) * f, origin.lat + (dest.lat - origin.lat) * f]);
+        }
+        return {
+          distance: dist,
+          duration,
+          geometry: { type: 'LineString', coordinates: coords },
+          legs: [{ steps: [{ duration, distance: dist, name: 'Rail Corridor', geometry: { coordinates: coords } }] }]
+        };
+      }
+
+      function computeTripAndSamples(route, departureDate) {
+        const { microSegments, totalDuration } = buildTimedPolyline(route);
+        if (!microSegments.length) throw new Error('Empty route');
+
+        // 1) Dense playback samples (60 steps from 0% to 100%)
+        const playbackSamples = [];
+        for (let i = 0; i <= 60; i++) {
+          const t = (i / 60) * totalDuration;
+          const p0 = sampleAtTime(microSegments, Math.max(0, t - 15));
+          const p1 = sampleAtTime(microSegments, Math.min(totalDuration, t + 15));
+          const pMid = sampleAtTime(microSegments, t);
+          const bearing = getBearing(p0.lat, p0.lng, p1.lat, p1.lng);
+          const ts = new Date(departureDate.getTime() + t * 1000);
+          playbackSamples.push({
+            progress: (i / 60) * 100,
+            tSec: t,
+            roadName: pMid.roadName || 'En route',
+            ...evaluateSunShade(ts, pMid.lat, pMid.lng, bearing)
+          });
+        }
+        state.playbackSamples = playbackSamples;
+
+        // 2) 1-minute timeline buckets & <2 min blip smoothing
+        const bucketSec = totalDuration < 240 ? 30 : 60;
+        const count = Math.max(1, Math.ceil(totalDuration / bucketSec));
+        const buckets = [];
+        for (let i = 0; i < count; i++) {
+          const t0 = i * bucketSec, t1 = Math.min(totalDuration, (i + 1) * bucketSec), tMid = (t0 + t1) / 2;
+          const p0 = sampleAtTime(microSegments, t0), p1 = sampleAtTime(microSegments, t1), pMid = sampleAtTime(microSegments, tMid);
+          const bearing = haversineMeters(p0.lat, p0.lng, p1.lat, p1.lng) >= 15
+            ? getBearing(p0.lat, p0.lng, p1.lat, p1.lng)
+            : getBearing(sampleAtTime(microSegments, Math.max(0, t0 - 30)).lat, sampleAtTime(microSegments, Math.max(0, t0 - 30)).lng,
+                sampleAtTime(microSegments, Math.min(totalDuration, t1 + 30)).lat, sampleAtTime(microSegments, Math.min(totalDuration, t1 + 30)).lng);
+          const ts = new Date(departureDate.getTime() + tMid * 1000);
+          buckets.push({ tStart: t0, tEnd: t1, duration: t1 - t0, roadName: pMid.roadName || '', ...evaluateSunShade(ts, pMid.lat, pMid.lng, bearing) });
+        }
+
+        const group = (arr) => {
+          const out = [];
+          for (const b of arr) {
+            const prev = out[out.length - 1];
+            if (prev && prev.side === b.side) { prev.tEnd = b.tEnd; prev.duration += b.duration; prev.samples.push(b); }
+            else out.push({ side: b.side, tStart: b.tStart, tEnd: b.tEnd, duration: b.duration, entryRoad: b.roadName, entryBearing: b.busBearing, entryLat: b.lat, entryLng: b.lng, samples: [b] });
+          }
+          return out;
+        };
+
+        let runs = group(buckets);
+        if (totalDuration >= 180) {
+          let changed = true;
+          while (changed && runs.length > 1) {
+            changed = false;
+            for (let i = 0; i < runs.length; i++) {
+              if (runs[i].duration < 120) {
+                if (i > 0) {
+                  runs[i - 1].tEnd = runs[i].tEnd; runs[i - 1].duration += runs[i].duration; runs[i - 1].samples.push(...runs[i].samples); runs.splice(i, 1);
+                } else {
+                  runs[1].tStart = runs[0].tStart; runs[1].duration += runs[0].duration; runs[1].samples = [...runs[0].samples, ...runs[1].samples]; runs.splice(0, 1);
+                }
+                const merged = [];
+                for (const r of runs) {
+                  const prev = merged[merged.length - 1];
+                  if (prev && prev.side === r.side) { prev.tEnd = r.tEnd; prev.duration += r.duration; prev.samples.push(...r.samples); }
+                  else merged.push(r);
+                }
+                runs = merged;
+                changed = true;
+                break;
+              }
+            }
+          }
+        }
+
+        return runs.map((r) => ({
+          side: r.side,
+          tStart: r.tStart,
+          tEnd: r.tEnd,
+          totalDuration,
+          startTime: new Date(departureDate.getTime() + r.tStart * 1000),
+          endTime: new Date(departureDate.getTime() + r.tEnd * 1000),
+          durationSec: r.duration,
+          entryRoad: r.entryRoad,
+          entryBearing: r.entryBearing,
+          entryLat: r.entryLat,
+          entryLng: r.entryLng,
+          previewEval: r.samples[Math.floor(r.samples.length / 2)]
+        }));
+      }
+
+      function renderTimelineAndMap(route, segments) {
+        state.timelineSegments = segments;
+        el.timelineList.innerHTML = '';
+
+        // Draw route polyline & switch markers on Leaflet map
+        if (routeLayer) map.removeLayer(routeLayer);
+        switchMarkersLayer.clearLayers();
+        const latlngs = route.geometry.coordinates.map(([lng, lat]) => [lat, lng]);
+        routeLayer = L.polyline(latlngs, { color: '#000000', weight: 6, opacity: 0.9 }).addTo(map);
+        L.polyline(latlngs, { color: '#FACC15', weight: 3, opacity: 1 }).addTo(switchMarkersLayer);
+        map.fitBounds(routeLayer.getBounds(), { padding: [24, 24] });
+
+        const km = (route.distance / 1000).toFixed(1);
+        el.tripMeta.textContent = `${state.vehicle.toUpperCase()} • ${km} km • ~${formatDuration(route.duration)}`;
+
+        let switches = 0;
+        for (let i = 1; i < segments.length; i++) {
+          const prev = segments[i - 1].side, curr = segments[i].side;
+          if ((prev === 'LEFT' && curr === 'RIGHT') || (prev === 'RIGHT' && curr === 'LEFT')) switches++;
+        }
+        el.switchCountBadge.textContent = switches === 0 ? 'NO SWITCH' : `${switches} ${switches === 1 ? 'SWITCH' : 'SWITCHES'}`;
+
+        if (segments.length === 1) {
+          el.noSwitchBanner.classList.remove('hidden');
+          const s = segments[0];
+          el.noSwitchBanner.textContent = (s.side === 'LEFT' || s.side === 'RIGHT')
+            ? `✅ No switch needed — stay on the ${s.side} the entire trip.`
+            : `ℹ️ ${s.previewEval.headlineText} for the entire trip.`;
+        } else {
+          el.noSwitchBanner.classList.add('hidden');
+        }
+
+        segments.forEach((seg, idx) => {
+          if (idx > 0) {
+            const prev = segments[idx - 1].side;
+            const timeStr = formatLocationClock(seg.startTime);
+            const roadHint = seg.entryRoad ? `turns onto ${seg.entryRoad}` : `turns ${compassCardinal(seg.entryBearing)}`;
+            const alertEl = document.createElement('div');
+            alertEl.className = 'bg-[#FACC15] border-[2.5px] border-black p-2.5 text-xs font-black';
+            alertEl.textContent = ((prev === 'LEFT' && seg.side === 'RIGHT') || (prev === 'RIGHT' && seg.side === 'LEFT'))
+              ? `⚠️ Switch to ${seg.side} at ${timeStr} (${roadHint})`
+              : `🔄 At ${timeStr}: ${seg.previewEval.headlineText}`;
+            el.timelineList.appendChild(alertEl);
+
+            // Switch pin on map
+            L.marker([seg.entryLat, seg.entryLng], { icon: makePinIcon('⚠', '#FACC15') })
+              .bindPopup(`<b>Switch to ${seg.side}</b><br>${timeStr} (${roadHint})`)
+              .addTo(switchMarkersLayer);
+          }
+
+          const card = document.createElement('button');
+          card.type = 'button';
+          card.className = 'timeline-seg-btn w-full text-left border-[2.5px] border-black p-3 bg-white hover:bg-[#FFFBEB] flex items-center justify-between gap-2';
+          const startStr = formatLocationClock(seg.startTime);
+          const endStr = formatLocationClock(seg.endTime);
+          const sideLabel = seg.side === 'LEFT' ? 'Sit LEFT' : seg.side === 'RIGHT' ? 'Sit RIGHT' : seg.previewEval.headlineText;
+
+          card.innerHTML = `
+            <div>
+              <div class="text-xs font-extrabold text-black/70 tabular-nums">${startStr} – ${endStr} (${formatDuration(seg.durationSec)})</div>
+              <div class="text-base font-black uppercase mt-0.5">${sideLabel}</div>
+            </div>
+            <span class="bg-[#22C55E] border-2 border-black text-[11px] font-black px-2 py-1 uppercase shrink-0">Jump</span>
+          `;
+          card.addEventListener('click', () => {
+            stopPlayback();
+            const pct = seg.totalDuration > 0 ? Math.min(99, ((seg.tStart + seg.durationSec * 0.1) / seg.totalDuration) * 100) : 0;
+            state.player.progress = pct;
+            el.playerScrubber.value = pct;
+            renderPlaybackAtProgress(pct);
+          });
+          el.timelineList.appendChild(card);
+        });
+
+        el.timelineSection.classList.remove('hidden');
+        el.playerControls.classList.remove('hidden');
+        state.player.progress = 0;
+        el.playerScrubber.value = 0;
+        renderPlaybackAtProgress(0);
+      }
+
+      // ============================================================
+      // 10. ANIMATION PLAYER LOOP
+      // ============================================================
+      function renderPlaybackAtProgress(pct) {
+        if (!state.playbackSamples.length) return;
+        const idx = Math.min(state.playbackSamples.length - 1, Math.max(0, Math.round((pct / 100) * (state.playbackSamples.length - 1))));
+        const sample = state.playbackSamples[idx];
+
+        el.playerTimeReadout.textContent = `${Math.round(pct)}% • ${formatLocationClock(sample.timestamp)}`;
+        el.playerRoadName.textContent = `📍 ${sample.roadName || 'On route'} • ${sample.weather.label}`;
+        updateWeatherUI(sample.timestamp);
+        updateVisualDisplay(sample, `${state.vehicle.toUpperCase()} ANIMATION • ${formatLocationClock(sample.timestamp)}`);
+        updateVehicleMapMarker(sample.lat, sample.lng, sample.busBearing);
+      }
+
+      function animationTick(now) {
+        if (!state.player.playing) return;
+        const dt = (now - state.player.lastFrameTs) / 1000;
+        state.player.lastFrameTs = now;
+
+        // Full trip takes ~18s at 1x speed
+        state.player.progress += dt * (100 / 18) * state.player.speed;
+        if (state.player.progress >= 100) {
+          state.player.progress = 100;
+          el.playerScrubber.value = 100;
+          renderPlaybackAtProgress(100);
+          stopPlayback();
+          return;
+        }
+        el.playerScrubber.value = state.player.progress;
+        renderPlaybackAtProgress(state.player.progress);
+        state.player.rafId = requestAnimationFrame(animationTick);
+      }
+
+      function startPlayback() {
+        if (!state.playbackSamples.length) return;
+        if (state.player.progress >= 100) state.player.progress = 0;
+        state.player.playing = true;
+        state.player.lastFrameTs = performance.now();
+        el.btnPlayToggle.textContent = '⏸ Pause';
+        el.svgTrackTies.classList.remove('tracks-paused');
+        state.player.rafId = requestAnimationFrame(animationTick);
+      }
+
+      function stopPlayback() {
+        state.player.playing = false;
+        if (state.player.rafId) cancelAnimationFrame(state.player.rafId);
+        el.btnPlayToggle.textContent = '▶ Play Trip';
+        el.svgTrackTies.classList.add('tracks-paused');
+      }
+
+      el.btnPlayToggle.addEventListener('click', () => {
+        if (state.player.playing) stopPlayback();
+        else startPlayback();
+      });
+
+      el.btnSpeedToggle.addEventListener('click', () => {
+        const speeds = [1, 2, 4];
+        const next = speeds[(speeds.indexOf(state.player.speed) + 1) % speeds.length];
+        state.player.speed = next;
+        el.btnSpeedToggle.textContent = `${next}x`;
+      });
+
+      el.playerScrubber.addEventListener('input', () => {
+        stopPlayback();
+        state.player.progress = Number(el.playerScrubber.value);
+        renderPlaybackAtProgress(state.player.progress);
+      });
+
+      // ============================================================
+      // 11. ANALYZE ROUTE HANDLER
+      // ============================================================
+      async function resolvePlace(inputEl, key) {
+        if (state[key]) return state[key];
+        const q = inputEl.value.trim();
+        if (!q) return null;
+        const items = await nominatimSearch(q, key);
+        if (!items.length) return null;
+        const top = items[0];
+        const obj = { lat: parseFloat(top.lat), lng: parseFloat(top.lon), label: top.display_name.split(',').slice(0, 3).join(', ') };
+        state[key] = obj;
+        inputEl.value = obj.label;
+        setMapPin(key, obj.lat, obj.lng);
+        return obj;
+      }
+
+      async function analyzeRoute() {
+        stopPlayback();
+        el.planError.classList.add('hidden');
+        el.btnAnalyze.disabled = true;
+        el.btnAnalyze.textContent = 'Fetching Route & Weather...';
+
+        try {
+          const origin = await resolvePlace(el.inputOrigin, 'origin');
+          const dest = await resolvePlace(el.inputDest, 'dest');
+          if (!origin || !dest) {
+            el.planError.textContent = 'Please set both Origin (A) and Destination (B) via search, GPS, or tapping the map.';
+            el.planError.classList.remove('hidden');
+            return;
+          }
+          if (haversineMeters(origin.lat, origin.lng, dest.lat, dest.lng) < 50) {
+            el.planError.textContent = 'Origin and Destination are too close together.';
+            el.planError.classList.remove('hidden');
+            return;
+          }
+
+          setMapPin('origin', origin.lat, origin.lng);
+          setMapPin('dest', dest.lat, dest.lng);
+
+          // Fetch weather for origin location
+          await fetchWeatherForLocation(origin.lat, origin.lng);
+          const departureDate = getSelectedDepartureDate();
+          updateWeatherUI(departureDate);
+
+          // Fetch OSRM route (or synthetic rail corridor fallback if Train & no road exists)
+          let route = null;
+          try {
+            const url = `https://router.project-osrm.org/route/v1/driving/${origin.lng},${origin.lat};${dest.lng},${dest.lat}?overview=full&geometries=geojson&steps=true`;
+            const res = await fetch(url);
+            const data = await res.json();
+            if (data.code === 'Ok' && data.routes && data.routes.length) route = data.routes[0];
+          } catch {}
+
+          if (!route) {
+            if (state.vehicle === 'train') {
+              route = buildSyntheticTrainRoute(origin, dest);
+            } else {
+              el.planError.textContent = 'Could not find a road route between A and B. Try switching to Train or moving pins closer to roads.';
+              el.planError.classList.remove('hidden');
+              return;
+            }
+          }
+
+          const segments = computeTripAndSamples(route, departureDate);
+          renderTimelineAndMap(route, segments);
+          startPlayback(); // Auto-start smooth animation!
+        } finally {
+          el.btnAnalyze.disabled = false;
+          el.btnAnalyze.textContent = 'Analyze Route, Weather & Sun →';
+        }
+      }
+
+      el.btnAnalyze.addEventListener('click', analyzeRoute);
+
+      el.btnTimeNow.addEventListener('click', () => {
+        el.inputDatetime.value = toLocalDatetimeInputValue(new Date());
+        updateWeatherUI(getSelectedDepartureDate());
+      });
+
+      el.btnSwap.addEventListener('click', () => {
+        [state.origin, state.dest] = [state.dest, state.origin];
+        [el.inputOrigin.value, el.inputDest.value] = [el.inputDest.value, el.inputOrigin.value];
+        if (state.origin) setMapPin('origin', state.origin.lat, state.origin.lng);
+        if (state.dest) setMapPin('dest', state.dest.lat, state.dest.lng);
+      });
+
+      el.btnUseGps.addEventListener('click', () => {
+        el.btnUseGps.textContent = 'Locating...';
+        const useFallback = async () => {
+          state.origin = { lat: DEFAULT_COORDS.lat, lng: DEFAULT_COORDS.lng, label: DEFAULT_COORDS.name };
+          el.inputOrigin.value = DEFAULT_COORDS.name;
+          setMapPin('origin', DEFAULT_COORDS.lat, DEFAULT_COORDS.lng);
+          map.setView([DEFAULT_COORDS.lat, DEFAULT_COORDS.lng], 12);
+          await fetchWeatherForLocation(DEFAULT_COORDS.lat, DEFAULT_COORDS.lng);
+          updateWeatherUI(getSelectedDepartureDate());
+          el.btnUseGps.textContent = '📍 Use My GPS';
+        };
+        if (!navigator.geolocation) return useFallback();
+        navigator.geolocation.getCurrentPosition(
+          async (pos) => {
+            const { latitude: lat, longitude: lng } = pos.coords;
+            state.live.lat = lat; state.live.lng = lng;
+            const rev = await nominatimReverse(lat, lng);
+            const label = rev || `My GPS (${lat.toFixed(4)}, ${lng.toFixed(4)})`;
+            state.origin = { lat, lng, label };
+            el.inputOrigin.value = label;
+            el.locationPill.textContent = rev ? rev.split(',')[0] : 'GPS Locked';
+            setMapPin('origin', lat, lng);
+            map.setView([lat, lng], 13);
+            await fetchWeatherForLocation(lat, lng);
+            updateWeatherUI(getSelectedDepartureDate());
+            el.btnUseGps.textContent = '📍 Use My GPS';
+          },
+          useFallback,
+          { enableHighAccuracy: true, timeout: 8000 }
+        );
+      });
+
+      el.btnDemoRoute.addEventListener('click', () => {
+        state.origin = { lat: 24.4764, lng: 54.3212, label: 'Marina Mall, Abu Dhabi' };
+        state.dest = { lat: 24.4128, lng: 54.4750, label: 'Sheikh Zayed Grand Mosque, Abu Dhabi' };
+        el.inputOrigin.value = state.origin.label;
+        el.inputDest.value = state.dest.label;
+        el.inputDatetime.value = toLocalDatetimeInputValue(new Date());
+        analyzeRoute();
+      });
+
+      // ============================================================
+      // 12. LIVE GPS MODE (GPS + COMPASS + MANUAL SLIDER)
+      // ============================================================
+      function updateLiveDisplay() {
+        if (state.mode !== 'live') return;
+        const hdg = Math.round(((state.live.heading % 360) + 360) % 360);
+        el.sliderHeading.value = hdg;
+        el.sliderHeadingVal.textContent = `${hdg}° ${compassCardinal(hdg)}`;
+        el.liveSourceBadge.textContent = state.live.source === 'gps' ? 'LIVE GPS' : state.live.source === 'compass' ? 'PHONE COMPASS' : 'MANUAL SLIDER';
+
+        const now = new Date();
+        updateWeatherUI(now);
+        const evalRes = evaluateSunShade(now, state.live.lat, state.live.lng, hdg);
+        updateVisualDisplay(evalRes, `LIVE ${state.vehicle.toUpperCase()} • NOW`);
+      }
+
+      function startLiveGps() {
+        if (!navigator.geolocation) return;
+        if (state.live.watchId !== null) navigator.geolocation.clearWatch(state.live.watchId);
+        state.live.watchId = navigator.geolocation.watchPosition(
+          async (pos) => {
+            const { latitude: lat, longitude: lng, heading, speed } = pos.coords;
+            const movedFar = haversineMeters(state.live.lat, state.live.lng, lat, lng) > 1000;
+            state.live.lat = lat; state.live.lng = lng;
+            el.locationPill.textContent = `${lat.toFixed(2)}°, ${lng.toFixed(2)}°`;
+            if (movedFar || !state.weatherData) await fetchWeatherForLocation(lat, lng);
+
+            if (typeof heading === 'number' && !Number.isNaN(heading) && (speed === null || speed > 0.8)) {
+              state.live.heading = heading; state.live.source = 'gps';
+            } else if (state.live.prevGps && haversineMeters(state.live.prevGps.lat, state.live.prevGps.lng, lat, lng) > 10) {
+              state.live.heading = getBearing(state.live.prevGps.lat, state.live.prevGps.lng, lat, lng);
+              state.live.source = 'gps';
+              state.live.prevGps = { lat, lng };
+            }
+            if (!state.live.prevGps) state.live.prevGps = { lat, lng };
+            el.liveGpsStatus.textContent = `GPS: ${lat.toFixed(4)}°N, ${lng.toFixed(4)}°E`;
+            updateLiveDisplay();
+          },
+          () => {
+            el.liveGpsStatus.textContent = 'GPS unavailable — using Abu Dhabi (24.4539°N, 54.3773°E).';
+            updateLiveDisplay();
+          },
+          { enableHighAccuracy: true, maximumAge: 3000, timeout: 10000 }
+        );
+      }
+
+      async function toggleCompass() {
+        if (state.live.compassActive) {
+          window.removeEventListener('deviceorientationabsolute', state.live.compassHandler, true);
+          window.removeEventListener('deviceorientation', state.live.compassHandler, true);
+          state.live.compassActive = false;
+          state.live.source = 'manual';
+          el.btnPhoneCompass.textContent = '🧭 Use Phone Compass';
+          el.btnPhoneCompass.classList.remove('bg-[#22C55E]');
+          updateLiveDisplay();
+          return;
+        }
+        if (typeof DeviceOrientationEvent === 'undefined') return;
+        if (typeof DeviceOrientationEvent.requestPermission === 'function') {
+          try { if (await DeviceOrientationEvent.requestPermission() !== 'granted') return; } catch { return; }
+        }
+        const handler = (evt) => {
+          const raw = typeof evt.webkitCompassHeading === 'number' ? evt.webkitCompassHeading : (evt.alpha !== null ? (360 - evt.alpha) % 360 : null);
+          if (raw === null || Number.isNaN(raw)) return;
+          const r = toRad(raw);
+          state.live.smoothedSin = state.live.smoothedSin * 0.75 + Math.sin(r) * 0.25;
+          state.live.smoothedCos = state.live.smoothedCos * 0.75 + Math.cos(r) * 0.25;
+          state.live.heading = (toDeg(Math.atan2(state.live.smoothedSin, state.live.smoothedCos)) + 360) % 360;
+          state.live.source = 'compass';
+          updateLiveDisplay();
+        };
+        state.live.compassHandler = handler;
+        state.live.compassActive = true;
+        window.addEventListener('deviceorientationabsolute', handler, true);
+        window.addEventListener('deviceorientation', handler, true);
+        el.btnPhoneCompass.textContent = '🧭 Compass ON (Stop)';
+        el.btnPhoneCompass.classList.add('bg-[#22C55E]');
+      }
+
+      el.btnLiveGps.addEventListener('click', async () => {
+        await fetchWeatherForLocation(state.live.lat, state.live.lng);
+        startLiveGps();
+        updateLiveDisplay();
+      });
+      el.btnPhoneCompass.addEventListener('click', toggleCompass);
+      el.sliderHeading.addEventListener('input', () => {
+        if (state.live.compassActive) toggleCompass();
+        state.live.heading = Number(el.sliderHeading.value);
+        state.live.source = 'manual';
+        updateLiveDisplay();
+      });
+      document.querySelectorAll('.quick-hdg').forEach((b) => b.addEventListener('click', () => {
+        if (state.live.compassActive) toggleCompass();
+        state.live.heading = Number(b.dataset.heading);
+        state.live.source = 'manual';
+        updateLiveDisplay();
+      }));
+
+      // ============================================================
+      // 13. TAB SWITCHING & INITIALIZATION
+      // ============================================================
+      function switchMode(mode) {
+        state.mode = mode;
+        const isPlan = mode === 'plan';
+        el.panelPlan.classList.toggle('hidden', !isPlan);
+        el.panelLive.classList.toggle('hidden', isPlan);
+        el.tabPlan.classList.toggle('bg-black', isPlan);
+        el.tabPlan.classList.toggle('text-[#FACC15]', isPlan);
+        el.tabPlan.classList.toggle('bg-white', !isPlan);
+        el.tabPlan.classList.toggle('text-black', !isPlan);
+        el.tabLive.classList.toggle('bg-black', !isPlan);
+        el.tabLive.classList.toggle('text-[#FACC15]', !isPlan);
+        el.tabLive.classList.toggle('bg-white', isPlan);
+        el.tabLive.classList.toggle('text-black', isPlan);
+
+        if (isPlan) {
+          setTimeout(() => map.invalidateSize(), 60);
+          if (state.playbackSamples.length) renderPlaybackAtProgress(state.player.progress);
+        } else {
+          stopPlayback();
+          startLiveGps();
+          updateLiveDisplay();
+        }
+      }
+
+      el.tabPlan.addEventListener('click', () => switchMode('plan'));
+      el.tabLive.addEventListener('click', () => switchMode('live'));
+
+      // Boot sequence
+      el.inputDatetime.value = toLocalDatetimeInputValue(new Date());
+      (async () => {
+        await fetchWeatherForLocation(DEFAULT_COORDS.lat, DEFAULT_COORDS.lng);
+        const now = new Date();
+        updateWeatherUI(now);
+        updateVisualDisplay(evaluateSunShade(now, DEFAULT_COORDS.lat, DEFAULT_COORDS.lng, 0), 'READY • ENTER ROUTE');
+
+        if (navigator.geolocation) {
+          navigator.geolocation.getCurrentPosition(async (pos) => {
+            const { latitude: lat, longitude: lng } = pos.coords;
+            state.live.lat = lat; state.live.lng = lng;
+            el.locationPill.textContent = `${lat.toFixed(2)}°, ${lng.toFixed(2)}°`;
+            map.setView([lat, lng], 13);
+            await fetchWeatherForLocation(lat, lng);
+            updateWeatherUI(getSelectedDepartureDate());
+            if (!state.playbackSamples.length) {
+              updateVisualDisplay(evaluateSunShade(getSelectedDepartureDate(), lat, lng, 0), 'GPS READY • ENTER ROUTE');
+            }
+          }, () => {}, { timeout: 5000 });
+        }
+      })();
+    })();
+  </script>
+</body>
+</html>
