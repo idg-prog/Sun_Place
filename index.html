@@ -83,7 +83,6 @@
       cursor: pointer;
     }
 
-    /* Animated Sunbeams, Clouds & Rail Tracks */
     @keyframes beamFlow {
       0% { stroke-dashoffset: 24; opacity: 0.95; }
       50% { opacity: 0.55; }
@@ -164,97 +163,119 @@
       <span class="text-sm font-bold shrink-0 bg-[#FEF08A] border-2 border-black px-2.5 py-1" aria-hidden="true">✎ Edit</span>
     </button>
 
-    <!-- ==================== TRIP ENTRY FORM (OPENING SCREEN) ==================== -->
-    <section id="trip-form-card" class="nb-card bg-white p-4 space-y-3.5">
-      <!-- GPS / Status Banner -->
-      <div id="gps-status-banner" class="text-sm font-medium bg-[#FFFBEB] border-2 border-black px-3 py-2 leading-snug">
-        📍 Finding your GPS location...
+    <!-- ==================== FIRST PHASE: MAP + MY LOCATION + WHERE TO? ==================== -->
+    <div id="setup-phase" class="space-y-4">
+
+      <!-- INTERACTIVE MAP (Visible in First Phase) -->
+      <div id="map-card" class="nb-card bg-white p-3.5 space-y-2.5">
+        <div class="flex items-center justify-between gap-2 flex-wrap">
+          <h2 class="text-base font-bold">Pick on Map</h2>
+          <div class="flex items-center gap-2">
+            <button id="btn-map-pick-origin" type="button"
+              class="min-h-[44px] text-sm font-semibold border-2 border-black px-3 bg-[#DCFCE7]">
+              Set A
+            </button>
+            <button id="btn-map-pick-dest" type="button"
+              class="min-h-[44px] text-sm font-semibold border-2 border-black px-3 bg-white">
+              Set B
+            </button>
+          </div>
+        </div>
+
+        <div class="relative z-0 isolate border-2 border-black overflow-hidden">
+          <div id="map" class="w-full h-52 bg-slate-200"></div>
+        </div>
+
+        <p class="text-sm text-black/75">
+          Tap the map to set My Location (A) or Where to (B).
+        </p>
       </div>
 
-      <!-- Where to? (Primary prominent box) -->
-      <div class="space-y-1.5 relative">
-        <div class="flex items-center justify-between gap-2">
-          <label for="input-dest" class="text-base font-bold">Where to?</label>
-          <button id="btn-swap" type="button" aria-label="Swap starting point and destination"
-            class="min-h-[44px] bg-slate-100 border-2 border-black px-3 text-sm font-semibold hover:bg-slate-200">
-            ⇅ Swap
-          </button>
+      <!-- TRIP FORM (Starts with My Location, then Where to?) -->
+      <section id="trip-form-card" class="nb-card bg-white p-4 space-y-3.5">
+        <!-- GPS Status Banner -->
+        <div id="gps-status-banner" class="text-sm font-medium bg-[#FFFBEB] border-2 border-black px-3 py-2 leading-snug">
+          📍 Finding your GPS location...
         </div>
-        <div class="flex gap-2">
-          <input id="input-dest" type="text" autocomplete="off"
-            placeholder="Enter destination (e.g. Grand Mosque)"
-            class="nb-input flex-1 min-h-[48px] px-3 py-2 text-base font-semibold" />
-          <button id="btn-search-dest" type="button" aria-label="Search destination"
-            class="nb-btn min-h-[48px] px-3.5 bg-[#FACC15] text-sm font-bold shrink-0">
-            Search
-          </button>
-        </div>
-        <div id="dest-results"
-          class="hidden absolute left-0 right-0 top-full mt-1 bg-white border-[2.5px] border-black shadow-[4px_4px_0px_0px_#000] z-40 max-h-56 overflow-y-auto divide-y-2 divide-black">
-        </div>
-      </div>
 
-      <!-- From (Auto-filled from GPS, editable) -->
-      <div class="space-y-1.5 relative">
-        <div class="flex items-center justify-between gap-2">
-          <label for="input-origin" class="text-sm font-bold">From (auto-filled by GPS)</label>
-          <button id="btn-use-gps" type="button"
-            class="min-h-[44px] bg-[#FEF08A] border-2 border-black px-3 text-sm font-semibold hover:bg-yellow-300">
-            📍 Use GPS (A)
+        <!-- 1. My Location (Point A, auto-filled from GPS) -->
+        <div class="space-y-1.5 relative">
+          <div class="flex items-center justify-between gap-2">
+            <label for="input-origin" class="text-base font-bold">My location (A)</label>
+            <button id="btn-use-gps" type="button"
+              class="min-h-[44px] bg-[#FEF08A] border-2 border-black px-3 text-sm font-semibold hover:bg-yellow-300">
+              📍 Use GPS (A)
+            </button>
+          </div>
+          <div class="flex gap-2">
+            <input id="input-origin" type="text" autocomplete="off"
+              placeholder="Starting location"
+              class="nb-input flex-1 min-h-[48px] px-3 py-2 text-sm sm:text-base font-medium" />
+            <button id="btn-search-origin" type="button" aria-label="Search starting location"
+              class="nb-btn min-h-[48px] px-3.5 bg-slate-100 text-sm font-bold shrink-0">
+              Search
+            </button>
+          </div>
+          <div id="origin-results"
+            class="hidden absolute left-0 right-0 top-full mt-1 bg-white border-[2.5px] border-black shadow-[4px_4px_0px_0px_#000] z-40 max-h-56 overflow-y-auto divide-y-2 divide-black">
+          </div>
+        </div>
+
+        <!-- 2. Where to? (Point B) -->
+        <div class="space-y-1.5 relative">
+          <label for="input-dest" class="block text-base font-bold">Where to? (B)</label>
+          <div class="flex gap-2">
+            <input id="input-dest" type="text" autocomplete="off"
+              placeholder="Enter destination (e.g. Grand Mosque)"
+              class="nb-input flex-1 min-h-[48px] px-3 py-2 text-base font-semibold" />
+            <button id="btn-search-dest" type="button" aria-label="Search destination"
+              class="nb-btn min-h-[48px] px-3.5 bg-[#FACC15] text-sm font-bold shrink-0">
+              Search
+            </button>
+          </div>
+          <div id="dest-results"
+            class="hidden absolute left-0 right-0 top-full mt-1 bg-white border-[2.5px] border-black shadow-[4px_4px_0px_0px_#000] z-40 max-h-56 overflow-y-auto divide-y-2 divide-black">
+          </div>
+        </div>
+
+        <!-- 3. Departure Time (Defaults to now) -->
+        <div class="space-y-1.5">
+          <div class="flex items-center justify-between gap-2">
+            <label for="input-datetime" class="text-sm font-bold">Departure time</label>
+            <button id="btn-time-now" type="button"
+              class="min-h-[44px] bg-slate-100 border-2 border-black px-3 text-sm font-semibold hover:bg-slate-200">
+              Use Local Now
+            </button>
+          </div>
+          <input id="input-datetime" type="datetime-local"
+            class="nb-input w-full min-h-[44px] px-3 py-2 text-sm font-medium tabular-nums" />
+        </div>
+
+        <!-- Inline Error + Retry Box -->
+        <div id="plan-error" class="hidden bg-red-100 border-[2.5px] border-black p-3 space-y-2">
+          <p id="plan-error-text" class="text-sm font-semibold text-red-950"></p>
+          <button id="btn-retry-route" type="button"
+            class="hidden nb-btn min-h-[44px] bg-[#FACC15] px-4 text-sm font-bold">
+            Retry
           </button>
         </div>
-        <div class="flex gap-2">
-          <input id="input-origin" type="text" autocomplete="off"
-            placeholder="Starting point (A)"
-            class="nb-input flex-1 min-h-[44px] px-3 py-2 text-sm font-medium" />
-          <button id="btn-search-origin" type="button" aria-label="Search starting point"
-            class="nb-btn min-h-[44px] px-3 bg-slate-100 text-sm font-bold shrink-0">
-            Search
+
+        <!-- Primary Go CTA + Secondary Demo Button -->
+        <div class="space-y-2.5 pt-1">
+          <button id="btn-analyze" type="button"
+            class="nb-btn w-full min-h-[52px] bg-[#22C55E] hover:bg-green-400 text-black font-extrabold text-lg tracking-tight py-3">
+            Go →
+          </button>
+          <button id="btn-demo-route" type="button"
+            class="nb-btn w-full min-h-[44px] bg-white hover:bg-[#FFFBEB] text-black font-semibold text-sm py-2">
+            Load Demo Trip (Abu Dhabi)
           </button>
         </div>
-        <div id="origin-results"
-          class="hidden absolute left-0 right-0 top-full mt-1 bg-white border-[2.5px] border-black shadow-[4px_4px_0px_0px_#000] z-40 max-h-56 overflow-y-auto divide-y-2 divide-black">
-        </div>
-      </div>
-
-      <!-- Departure Time (Defaults to now) -->
-      <div class="space-y-1.5">
-        <div class="flex items-center justify-between gap-2">
-          <label for="input-datetime" class="text-sm font-bold">Departure time</label>
-          <button id="btn-time-now" type="button"
-            class="min-h-[44px] bg-slate-100 border-2 border-black px-3 text-sm font-semibold hover:bg-slate-200">
-            Use Local Now
-          </button>
-        </div>
-        <input id="input-datetime" type="datetime-local"
-          class="nb-input w-full min-h-[44px] px-3 py-2 text-sm font-medium tabular-nums" />
-      </div>
-
-      <!-- Inline Error + Retry Box -->
-      <div id="plan-error" class="hidden bg-red-100 border-[2.5px] border-black p-3 space-y-2">
-        <p id="plan-error-text" class="text-sm font-semibold text-red-950"></p>
-        <button id="btn-retry-route" type="button"
-          class="hidden nb-btn min-h-[44px] bg-[#FACC15] px-4 text-sm font-bold">
-          Retry
-        </button>
-      </div>
-
-      <!-- Primary Go CTA + Secondary Demo Button -->
-      <div class="space-y-2.5 pt-1">
-        <button id="btn-analyze" type="button"
-          class="nb-btn w-full min-h-[52px] bg-[#22C55E] hover:bg-green-400 text-black font-extrabold text-lg tracking-tight py-3">
-          Go →
-        </button>
-        <button id="btn-demo-route" type="button"
-          class="nb-btn w-full min-h-[44px] bg-white hover:bg-[#FFFBEB] text-black font-semibold text-sm py-2">
-          Load Demo Trip (Abu Dhabi)
-        </button>
-      </div>
-    </section>
+      </section>
+    </div>
 
     <!-- ==================== BIG ANSWER CARD (SHOWN AFTER ANALYSIS) ==================== -->
     <section id="answer-card" class="hidden nb-card bg-white p-5 space-y-3">
-      <!-- Plain weather chip -->
       <div class="flex items-center justify-between gap-2 flex-wrap">
         <span id="answer-weather-pill" class="inline-block border-2 border-black bg-[#FEF08A] px-3 py-1 text-sm font-semibold">
           Sunny, 26°C
@@ -264,27 +285,22 @@
         </span>
       </div>
 
-      <!-- Huge Answer -->
       <h2 id="answer-verdict" class="text-4xl font-extrabold tracking-tight leading-none pt-1">
         SIT LEFT
       </h2>
 
-      <!-- Second Line: Switch Alert or No switch needed -->
       <p id="answer-switch-line" class="text-lg font-bold text-black">
         No switch needed
       </p>
 
-      <!-- Plain-language Reason Line -->
       <p id="answer-reason-line" class="text-base font-medium text-black/90">
         Sun is on your right, strong.
       </p>
 
-      <!-- Train straight-line warning -->
       <div id="answer-train-warning" class="hidden bg-[#FEF3C7] border-2 border-black px-3 py-2 text-sm font-semibold">
         ⚠️ Estimate (straight-line route, not real tracks)
       </div>
 
-      <!-- Helpful Hints -->
       <div class="border-t-2 border-black/20 pt-2.5 space-y-1 text-sm text-black/75">
         <p>Left = left side when facing forward.</p>
         <p>Calculated for your whole trip. Works without signal once analyzed.</p>
@@ -295,38 +311,13 @@
     <section id="details-wrapper" class="space-y-3">
       <button id="btn-toggle-details" type="button" aria-expanded="false"
         class="nb-btn w-full min-h-[48px] bg-white hover:bg-[#FFFBEB] px-4 py-3 flex items-center justify-between text-base font-bold">
-        <span>Details — Map, Vehicle View, Timeline &amp; Weather</span>
+        <span>Details — Vehicle View, Timeline, Map &amp; Weather</span>
         <span id="details-chevron" class="text-lg font-bold" aria-hidden="true">▸</span>
       </button>
 
       <div id="details-content" class="hidden space-y-4">
 
-        <!-- 1. INTERACTIVE MAP -->
-        <div class="nb-card bg-white p-3.5 space-y-2.5">
-          <div class="flex items-center justify-between gap-2 flex-wrap">
-            <h3 class="text-base font-bold">Interactive Map</h3>
-            <div class="flex items-center gap-2">
-              <button id="btn-map-pick-origin" type="button"
-                class="min-h-[44px] text-sm font-semibold border-2 border-black px-3 bg-[#DCFCE7]">
-                Set A
-              </button>
-              <button id="btn-map-pick-dest" type="button"
-                class="min-h-[44px] text-sm font-semibold border-2 border-black px-3 bg-white">
-                Set B
-              </button>
-            </div>
-          </div>
-
-          <div class="relative z-0 isolate border-2 border-black overflow-hidden">
-            <div id="map" class="w-full h-56 bg-slate-200"></div>
-          </div>
-
-          <p class="text-sm text-black/75">
-            Tap the map to set Start (A) or Destination (B).
-          </p>
-        </div>
-
-        <!-- 2. ANIMATED VEHICLE DIAGRAM & PLAYBACK -->
+        <!-- 1. ANIMATED VEHICLE DIAGRAM & PLAYBACK -->
         <div id="diagram-card" class="nb-card bg-white p-4 space-y-3">
           <div class="flex items-center justify-between gap-2 flex-wrap">
             <h3 id="diagram-title" class="text-base font-bold">Vehicle Sun &amp; Shade View</h3>
@@ -335,7 +326,6 @@
             </span>
           </div>
 
-          <!-- Playback Controls (NOT autoplayed) -->
           <div id="player-controls" class="hidden bg-slate-100 border-2 border-black p-3 space-y-2.5">
             <div class="flex items-center justify-between gap-2">
               <button id="btn-play-toggle" type="button"
@@ -518,7 +508,7 @@
           </div>
         </div>
 
-        <!-- 3. TRIP SHADE TIMELINE -->
+        <!-- 2. TRIP SHADE TIMELINE -->
         <div id="timeline-section" class="hidden nb-card bg-white p-4 space-y-3">
           <div class="flex items-start justify-between gap-2 border-b-2 border-black pb-2.5">
             <div>
@@ -536,7 +526,7 @@
           <div id="timeline-list" class="space-y-2.5"></div>
         </div>
 
-        <!-- 4. DETAILED WEATHER & SOLAR STATS -->
+        <!-- 3. DETAILED WEATHER & SOLAR STATS -->
         <div id="weather-details-card" class="nb-card bg-white p-4 space-y-3">
           <div class="flex items-center justify-between gap-2 border-b-2 border-black pb-2">
             <div>
@@ -627,7 +617,8 @@
 
         btnTripSummary: document.getElementById('btn-trip-summary'),
         tripSummaryText: document.getElementById('trip-summary-text'),
-        tripFormCard: document.getElementById('trip-form-card'),
+        setupPhase: document.getElementById('setup-phase'),
+        mapCard: document.getElementById('map-card'),
 
         btnMapPickOrigin: document.getElementById('btn-map-pick-origin'),
         btnMapPickDest: document.getElementById('btn-map-pick-dest'),
@@ -640,7 +631,6 @@
         destResults: document.getElementById('dest-results'),
         inputDatetime: document.getElementById('input-datetime'),
         btnUseGps: document.getElementById('btn-use-gps'),
-        btnSwap: document.getElementById('btn-swap'),
         btnTimeNow: document.getElementById('btn-time-now'),
         btnDemoRoute: document.getElementById('btn-demo-route'),
         btnAnalyze: document.getElementById('btn-analyze'),
@@ -885,7 +875,6 @@
           verdictText = 'Any seat is fine';
           reasonText = 'Sun is nearly overhead — either side gets similar shade.';
         } else {
-          // 8° hysteresis around 0°/360° (front) and 180° (back) to prevent flipping on gentle highway bends
           const nearFront = relativeAngle <= 8 || relativeAngle >= 352;
           const nearBack = relativeAngle >= 172 && relativeAngle <= 188;
           if ((nearFront || nearBack) && (prevSide === 'LEFT' || prevSide === 'RIGHT')) {
@@ -986,7 +975,6 @@
 
         el.answerVerdict.textContent = evaluation.verdictText;
 
-        // Second line: Switch to RIGHT at 3:42 PM (or No switch needed)
         let firstSwitch = null;
         for (let i = 1; i < state.timelineSegments.length; i++) {
           const prev = state.timelineSegments[i - 1].side;
@@ -1063,7 +1051,7 @@
           state.currentLat = lat;
           state.currentLng = lng;
           el.inputOrigin.value = label;
-          el.gpsStatusBanner.textContent = `📍 From: ${label}`;
+          el.gpsStatusBanner.textContent = `📍 My location: ${label}`;
           await fetchWeatherForLocation(lat, lng);
           updateWeatherUI(getSelectedDepartureDate());
           setMapPickTarget('dest');
@@ -1089,7 +1077,7 @@
       }
 
       // ============================================================
-      // 8. VEHICLE SVG & DIAGRAM UPDATER (COLORBLIND SUN/SHADE LABELS)
+      // 8. VEHICLE SVG & DIAGRAM UPDATER
       // ============================================================
       function switchVehicleShape(vehicle) {
         state.vehicle = vehicle;
@@ -1106,7 +1094,6 @@
         el.shapeTrain.classList.toggle('hidden', vehicle !== 'train');
         el.svgTrainTracks.classList.toggle('hidden', vehicle !== 'train');
 
-        // Re-run route if user already analyzed one so train vs road stays accurate
         if (state.hasAnalyzedRoute && state.origin && state.dest) {
           analyzeRoute();
         }
@@ -1176,10 +1163,9 @@
       // ============================================================
       async function nominatimSearch(query) {
         if (!navigator.onLine) {
-          throw new Error('You appear to be offline. Connect to search places, or tap the map if loaded.');
+          throw new Error('You appear to be offline. Connect to search places, or tap the map.');
         }
 
-        // Enforce 1-second cooldown between Nominatim requests per usage policy
         const now = Date.now();
         const waitMs = Math.max(0, 1000 - (now - state.lastNominatimAt));
         if (waitMs > 0) await new Promise((r) => setTimeout(r, waitMs));
@@ -1246,7 +1232,7 @@
               if (stateKey === 'origin') {
                 state.currentLat = lat;
                 state.currentLng = lng;
-                el.gpsStatusBanner.textContent = `📍 From: ${label}`;
+                el.gpsStatusBanner.textContent = `📍 My location: ${label}`;
                 await fetchWeatherForLocation(lat, lng);
                 updateWeatherUI(getSelectedDepartureDate());
               }
@@ -1262,7 +1248,6 @@
         }
       }
 
-      // Trigger Nominatim ONLY on explicit Search button click or Enter key (never on input)
       el.inputDest.addEventListener('input', () => { state.dest = null; });
       el.inputOrigin.addEventListener('input', () => { state.origin = null; });
 
@@ -1369,7 +1354,7 @@
 
       function buildStraightLineTrainRoute(origin, dest) {
         const dist = haversineMeters(origin.lat, origin.lng, dest.lat, dest.lng);
-        const speedMs = 25; // ~90 km/h estimate
+        const speedMs = 25;
         const duration = Math.max(180, dist / speedMs);
         const coords = [];
         for (let i = 0; i <= 20; i++) {
@@ -1488,7 +1473,6 @@
         const latlngs = route.geometry.coordinates.map(([lng, lat]) => [lat, lng]);
         routeLayer = L.polyline(latlngs, { color: '#000000', weight: 6, opacity: 0.9 }).addTo(map);
         L.polyline(latlngs, { color: '#FACC15', weight: 3, opacity: 1 }).addTo(switchMarkersLayer);
-        map.fitBounds(routeLayer.getBounds(), { padding: [24, 24] });
 
         const km = (route.distance / 1000).toFixed(1);
         const vehicleTitle = state.vehicle === 'train'
@@ -1563,7 +1547,7 @@
         el.playerControls.classList.remove('hidden');
         state.player.progress = 0;
         el.playerScrubber.value = 0;
-        // Render initial frame WITHOUT autoplaying
+        // Render frame 0 WITHOUT autoplaying
         renderPlaybackAtProgress(0);
       }
 
@@ -1638,7 +1622,7 @@
       });
 
       // ============================================================
-      // 12. FORM COLLAPSE, DETAILS ACCORDION & ERROR HANDLING
+      // 12. SETUP-PHASE COLLAPSE/EXPAND & DETAILS ACCORDION
       // ============================================================
       function showPlanError(msg, allowRetry = false) {
         el.planErrorText.textContent = msg;
@@ -1652,18 +1636,26 @@
         el.btnRetryRoute.classList.add('hidden');
       }
 
-      function collapseFormToSummary(originLabel, destLabel) {
+      function collapseSetupToResult(originLabel, destLabel) {
         el.tripSummaryText.textContent = `${shortPlaceName(originLabel)} → ${shortPlaceName(destLabel)}`;
         el.btnTripSummary.classList.remove('hidden');
-        el.tripFormCard.classList.add('hidden');
+        el.setupPhase.classList.add('hidden');
+        // Move map card into Details so the Answer Card is first, and the route map is inside Details
+        el.detailsContent.appendChild(el.mapCard);
       }
 
-      function expandForm() {
+      function expandSetupPhase() {
         el.btnTripSummary.classList.add('hidden');
-        el.tripFormCard.classList.remove('hidden');
+        // Move map card back to the first phase (top of setupPhase)
+        el.setupPhase.prepend(el.mapCard);
+        el.setupPhase.classList.remove('hidden');
+        setTimeout(() => {
+          map.invalidateSize();
+          if (routeLayer) map.fitBounds(routeLayer.getBounds(), { padding: [24, 24] });
+        }, 80);
       }
 
-      el.btnTripSummary.addEventListener('click', expandForm);
+      el.btnTripSummary.addEventListener('click', expandSetupPhase);
 
       el.btnToggleDetails.addEventListener('click', () => {
         state.detailsOpen = !state.detailsOpen;
@@ -1735,11 +1727,11 @@
           const dest = await resolvePlace(el.inputDest, 'dest');
 
           if (!origin || !dest) {
-            showPlanError('Please enter both a starting point and a destination, or tap the map inside Details.');
+            showPlanError('Please enter both your location and where you are going, or tap the map above.');
             return;
           }
           if (haversineMeters(origin.lat, origin.lng, dest.lat, dest.lng) < 50) {
-            showPlanError('Starting point and destination are too close together.');
+            showPlanError('Starting location and destination are too close together.');
             return;
           }
 
@@ -1764,7 +1756,7 @@
           const segments = computeTripAndSamples(route, departureDate);
           state.hasAnalyzedRoute = true;
           renderTimelineAndMap(route, segments);
-          collapseFormToSummary(origin.label, dest.label);
+          collapseSetupToResult(origin.label, dest.label);
         } catch (err) {
           showPlanError(err.message || 'Could not calculate route. Please try again.', true);
         } finally {
@@ -1781,13 +1773,6 @@
         updateWeatherUI(getSelectedDepartureDate());
       });
 
-      el.btnSwap.addEventListener('click', () => {
-        [state.origin, state.dest] = [state.dest, state.origin];
-        [el.inputOrigin.value, el.inputDest.value] = [el.inputDest.value, el.inputOrigin.value];
-        if (state.origin) setMapPin('origin', state.origin.lat, state.origin.lng);
-        if (state.dest) setMapPin('dest', state.dest.lat, state.dest.lng);
-      });
-
       el.btnUseGps.addEventListener('click', () => {
         const target = state.mapPickTarget;
         el.btnUseGps.textContent = 'Locating...';
@@ -1802,7 +1787,7 @@
           if (target === 'origin') {
             state.origin = { lat, lng, label };
             el.inputOrigin.value = label;
-            el.gpsStatusBanner.textContent = statusMsg || `📍 From: ${label}`;
+            el.gpsStatusBanner.textContent = statusMsg || `📍 My location: ${label}`;
             setMapPin('origin', lat, lng);
             map.setView([lat, lng], statusMsg ? 12 : 14);
             await fetchWeatherForLocation(lat, lng);
@@ -1838,7 +1823,7 @@
         state.dest = { lat: 24.4128, lng: 54.4750, label: 'Sheikh Zayed Grand Mosque, Abu Dhabi, UAE' };
         el.inputOrigin.value = state.origin.label;
         el.inputDest.value = state.dest.label;
-        el.gpsStatusBanner.textContent = `📍 From: ${state.origin.label}`;
+        el.gpsStatusBanner.textContent = `📍 My location: ${state.origin.label}`;
         el.inputDatetime.value = toLocalDatetimeInputValue(new Date());
         analyzeRoute();
       });
@@ -1854,7 +1839,7 @@
       updateOnlineStatus();
 
       el.inputDatetime.value = toLocalDatetimeInputValue(new Date());
-      updateBottomBar(null); // Strictly "Enter your trip" before any route exists
+      updateBottomBar(null);
 
       (async () => {
         const setOriginFromGpsOrFallback = async (lat, lng, bannerText) => {
@@ -1868,7 +1853,7 @@
             el.inputOrigin.value = label;
             setMapPin('origin', lat, lng);
           }
-          el.gpsStatusBanner.textContent = bannerText || `📍 From: ${label}`;
+          el.gpsStatusBanner.textContent = bannerText || `📍 My location: ${label}`;
           await fetchWeatherForLocation(lat, lng);
           updateWeatherUI(getSelectedDepartureDate());
         };
