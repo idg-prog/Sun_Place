@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#FACC15" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="description" content="ShadeSeat — Free GPS, OpenStreetMap, Bus, Train & Metro route planner with live weather and animated shade simulation." />
-  <title>ShadeSeat — Car, Bus, Train &amp; Metro Shade Finder</title>
+  <meta name="description" content="ShadeSeat — Free GPS & OpenStreetMap route planner with live weather, sun intensity, and animated Car, Bus & Train shade simulation." />
+  <title>ShadeSeat — Car, Bus &amp; Train Sun &amp; Weather Shade Finder</title>
 
   <!-- Inline SVG Favicon -->
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%23FACC15' stroke='%23000' stroke-width='4'/%3E%3Crect x='18' y='14' width='28' height='36' rx='6' fill='%23FFF' stroke='%23000' stroke-width='4'/%3E%3Crect x='21' y='18' width='10' height='28' rx='2' fill='%2322C55E'/%3E%3Crect x='33' y='18' width='10' height='28' rx='2' fill='%23F97316'/%3E%3Ccircle cx='53' cy='15' r='7' fill='%23F97316' stroke='%23000' stroke-width='3'/%3E%3C/svg%3E" />
@@ -83,12 +83,15 @@
       cursor: pointer;
     }
 
+    /* Animated Sunbeams & Clouds & Rail Tracks */
     @keyframes beamFlow {
       0% { stroke-dashoffset: 24; opacity: 0.95; }
       50% { opacity: 0.55; }
       100% { stroke-dashoffset: 0; opacity: 0.95; }
     }
-    .animate-sunbeam { animation: beamFlow 0.9s linear infinite; }
+    .animate-sunbeam {
+      animation: beamFlow 0.9s linear infinite;
+    }
 
     @keyframes sunPulse {
       0%, 100% { transform: scale(1); }
@@ -104,22 +107,32 @@
       0%, 100% { transform: translateX(-8px); }
       50% { transform: translateX(8px); }
     }
-    .animate-cloud { animation: cloudDrift 4s ease-in-out infinite; }
+    .animate-cloud {
+      animation: cloudDrift 4s ease-in-out infinite;
+    }
 
     @keyframes trackScroll {
       0% { transform: translateY(0px); }
       100% { transform: translateY(22px); }
     }
-    .animate-tracks { animation: trackScroll 0.45s linear infinite; }
-    .tracks-paused { animation-play-state: paused !important; }
+    .animate-tracks {
+      animation: trackScroll 0.45s linear infinite;
+    }
+    .tracks-paused {
+      animation-play-state: paused !important;
+    }
 
     @keyframes seatGlow {
       0%, 100% { filter: brightness(1); }
       50% { filter: brightness(1.12); }
     }
-    .animate-seat-glow { animation: seatGlow 1.6s ease-in-out infinite; }
+    .animate-seat-glow {
+      animation: seatGlow 1.6s ease-in-out infinite;
+    }
 
-    .leaflet-container { font-family: inherit; }
+    .leaflet-container {
+      font-family: inherit;
+    }
   </style>
 </head>
 <body class="min-h-screen pb-24">
@@ -133,7 +146,7 @@
         </div>
         <div>
           <h1 class="text-lg font-black tracking-tight leading-none uppercase">ShadeSeat</h1>
-          <p class="text-[10px] font-extrabold uppercase tracking-wider text-black/80">Car • Bus • Train / Metro Shade</p>
+          <p class="text-[10px] font-extrabold uppercase tracking-wider text-black/80">Car • Bus • Train Shade &amp; Weather</p>
         </div>
       </div>
 
@@ -143,7 +156,7 @@
         📍 Detecting GPS address... (Default: Abu Dhabi, UAE)
       </div>
 
-      <!-- Vehicle Type Switcher -->
+      <!-- Vehicle Type Switcher: Car / Bus / Train -->
       <div class="grid grid-cols-3 gap-1.5" role="group" aria-label="Vehicle Type">
         <button type="button" data-vehicle="car"
           class="vehicle-btn border-2 border-black py-1.5 font-black text-xs uppercase bg-white text-black">
@@ -155,7 +168,7 @@
         </button>
         <button type="button" data-vehicle="train"
           class="vehicle-btn border-2 border-black py-1.5 font-black text-xs uppercase bg-white text-black">
-          🚆 Train / Metro
+          🚆 Train
         </button>
       </div>
     </div>
@@ -208,7 +221,7 @@
           </button>
         </div>
         <input id="input-origin" type="text" autocomplete="off"
-          placeholder="Search origin or tap map"
+          placeholder="Search origin or tap map (e.g. Marina Mall)"
           class="nb-input w-full px-3 py-2 font-bold text-sm" />
         <div id="origin-results"
           class="hidden absolute left-0 right-0 top-full mt-1 bg-white border-[2.5px] border-black shadow-[4px_4px_0px_0px_#000] z-40 max-h-48 overflow-y-auto divide-y-2 divide-black">
@@ -245,14 +258,8 @@
           class="nb-input w-full px-3 py-2 font-bold text-sm tabular-nums" />
       </div>
 
-      <!-- Error / Change Vehicle Box -->
-      <div id="plan-error" class="hidden bg-red-100 border-[2.5px] border-black p-3 text-xs font-extrabold text-black space-y-2">
-        <p id="plan-error-text"></p>
-        <div id="plan-error-actions" class="flex flex-wrap gap-2"></div>
-      </div>
-
-      <!-- Route Line Info Banner (e.g. Metro Red Line / Bus 101) -->
-      <div id="transit-line-banner" class="hidden bg-[#DCFCE7] border-2 border-black p-2.5 text-xs font-extrabold">
+      <!-- Error Box -->
+      <div id="plan-error" class="hidden bg-red-100 border-2 border-black p-2.5 text-xs font-extrabold text-red-900">
       </div>
 
       <button id="btn-analyze" type="button"
@@ -312,7 +319,7 @@
         </div>
       </div>
 
-      <!-- Advisory Banner -->
+      <!-- Advisory / Switch Flash Banner -->
       <div id="advisory-note" class="hidden border-2 border-black bg-[#FEF08A] p-2.5 text-xs font-extrabold">
       </div>
 
@@ -340,14 +347,16 @@
       <!-- Animated Top-Down SVG (Car / Bus / Train) -->
       <div class="flex justify-center py-1">
         <svg id="vehicle-svg" viewBox="0 0 320 320" class="w-full max-w-[310px] h-auto select-none" aria-label="Animated vehicle sun and shade diagram">
+          <!-- Outer Sun Orbit Ring -->
           <circle cx="160" cy="160" r="130" fill="none" stroke="#000000" stroke-width="2" stroke-dasharray="6 6" opacity="0.28" />
 
+          <!-- Direction Labels -->
           <text x="160" y="17" text-anchor="middle" font-size="11" font-weight="900" fill="#000">▲ FRONT</text>
           <text x="160" y="311" text-anchor="middle" font-size="10" font-weight="800" fill="#555">REAR</text>
           <text x="13" y="164" text-anchor="middle" font-size="11" font-weight="900" fill="#000">L</text>
           <text x="307" y="164" text-anchor="middle" font-size="11" font-weight="900" fill="#000">R</text>
 
-          <!-- Train / Metro Railway Tracks -->
+          <!-- Train Railway Tracks -->
           <g id="svg-train-tracks" class="hidden">
             <line x1="126" y1="38" x2="126" y2="282" stroke="#475569" stroke-width="4" />
             <line x1="194" y1="38" x2="194" y2="282" stroke="#475569" stroke-width="4" />
@@ -373,7 +382,7 @@
             <line class="animate-sunbeam" x1="182" y1="38" x2="173" y2="74" stroke="#F97316" stroke-width="3" stroke-dasharray="6 6" />
           </g>
 
-          <!-- BUS SHAPE -->
+          <!-- ==================== BUS SHAPE ==================== -->
           <g id="shape-bus">
             <rect x="106" y="76" width="114" height="174" rx="18" fill="#000000" />
             <rect x="102" y="72" width="116" height="176" rx="18" fill="#FFFFFF" stroke="#000000" stroke-width="3.5" />
@@ -399,7 +408,7 @@
             <rect x="122" y="238" width="76" height="5" rx="2" fill="#94A3B8" stroke="#000000" stroke-width="1.5" />
           </g>
 
-          <!-- CAR SHAPE -->
+          <!-- ==================== CAR SHAPE ==================== -->
           <g id="shape-car" class="hidden">
             <rect x="96" y="126" width="14" height="8" rx="3" fill="#000000" />
             <rect x="210" y="126" width="14" height="8" rx="3" fill="#000000" />
@@ -424,7 +433,7 @@
             <path d="M 124 222 Q 160 228 196 222 L 192 232 Q 160 236 128 232 Z" fill="#94A3B8" stroke="#000000" stroke-width="2" />
           </g>
 
-          <!-- TRAIN / METRO SHAPE -->
+          <!-- ==================== TRAIN SHAPE ==================== -->
           <g id="shape-train" class="hidden">
             <path d="M 118 258 L 118 118 Q 118 68 164 60 Q 210 68 210 118 L 210 258 Z" fill="#000000" />
             <path d="M 114 254 L 114 114 Q 114 64 160 56 Q 206 64 206 114 L 206 254 Z" fill="#FFFFFF" stroke="#000000" stroke-width="3.5" />
@@ -500,7 +509,7 @@
 
   </main>
 
-  <!-- ==================== FULL-WIDTH ALWAYS-GREEN ACTION BAR ==================== -->
+  <!-- ==================== FULL-WIDTH STICKY ACTION BAR ==================== -->
   <footer class="fixed bottom-0 left-0 right-0 bg-[#FFFDF5] border-t-[3px] border-black z-30">
     <div class="max-w-lg mx-auto px-4 py-2.5">
       <div id="readout-badge"
@@ -558,9 +567,6 @@
         btnDemoRoute: document.getElementById('btn-demo-route'),
         btnAnalyze: document.getElementById('btn-analyze'),
         planError: document.getElementById('plan-error'),
-        planErrorText: document.getElementById('plan-error-text'),
-        planErrorActions: document.getElementById('plan-error-actions'),
-        transitLineBanner: document.getElementById('transit-line-banner'),
 
         weatherLocalTime: document.getElementById('weather-local-time'),
         weatherBadge: document.getElementById('weather-badge'),
@@ -627,30 +633,6 @@
 
       function compassCardinal(deg) {
         return ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'][Math.round(((deg % 360) / 45)) % 8];
-      }
-
-      function decodePolyline(encoded, precision = 7) {
-        const factor = 10 ** precision;
-        const coords = [];
-        let index = 0, lat = 0, lng = 0;
-        while (index < encoded.length) {
-          let shift = 0, result = 0, b;
-          do {
-            b = encoded.charCodeAt(index++) - 63;
-            result |= (b & 0x1f) << shift;
-            shift += 5;
-          } while (b >= 0x20);
-          lat += (result & 1) ? ~(result >> 1) : (result >> 1);
-          shift = 0; result = 0;
-          do {
-            b = encoded.charCodeAt(index++) - 63;
-            result |= (b & 0x1f) << shift;
-            shift += 5;
-          } while (b >= 0x20);
-          lng += (result & 1) ? ~(result >> 1) : (result >> 1);
-          coords.push([lat / factor, lng / factor]); // [lat, lng]
-        }
-        return coords;
       }
 
       // ============================================================
@@ -768,7 +750,7 @@
       }
 
       // ============================================================
-      // 5. SUN + WEATHER EVALUATION
+      // 5. SUN + WEATHER EVALUATION (WITH DEADBAND HYSTERESIS)
       // ============================================================
       function evaluateSunShade(timestamp, lat, lng, busBearing, prevSide = null) {
         const pos = SunCalc.getPosition(timestamp, lat, lng);
@@ -782,15 +764,16 @@
 
         if (sunAltitude <= 0) {
           side = 'NIGHT';
-          badgeText = 'ANY SEAT • NIGHT';
+          badgeText = 'ANY SEAT';
           headlineText = 'Nighttime — Any seat is shaded';
           advisory = 'Sun is below the horizon.';
         } else if (sunAltitude > 70) {
           side = 'OVERHEAD';
-          badgeText = 'EITHER SIDE • OVERHEAD';
+          badgeText = 'EITHER SIDE';
           headlineText = 'Sun is nearly overhead';
           advisory = 'Sun altitude > 70° — either side is mostly fine.';
         } else {
+          // 8° hysteresis around 0°/360° (front) and 180° (back) to avoid flipping on gentle highway curves
           const nearFront = relativeAngle <= 8 || relativeAngle >= 352;
           const nearBack = relativeAngle >= 172 && relativeAngle <= 188;
           if ((nearFront || nearBack) && (prevSide === 'LEFT' || prevSide === 'RIGHT')) {
@@ -800,10 +783,10 @@
           }
 
           if (side === 'LEFT') {
-            badgeText = wx.sunBlockedByClouds ? 'SIT LEFT (CLOUDY)' : 'SIT LEFT';
+            badgeText = wx.sunBlockedByClouds ? 'SIT LEFT (CLOUDY SKY)' : 'SIT LEFT';
             headlineText = wx.sunBlockedByClouds ? 'Sit LEFT (Sky is Cloudy)' : 'Sit on the LEFT';
           } else {
-            badgeText = wx.sunBlockedByClouds ? 'SIT RIGHT (CLOUDY)' : 'SIT RIGHT';
+            badgeText = wx.sunBlockedByClouds ? 'SIT RIGHT (CLOUDY SKY)' : 'SIT RIGHT';
             headlineText = wx.sunBlockedByClouds ? 'Sit RIGHT (Sky is Cloudy)' : 'Sit on the RIGHT';
           }
         }
@@ -839,7 +822,7 @@
       let markerOrigin = null;
       let markerDest = null;
       let routeLayer = null;
-      let overlaysLayer = L.layerGroup().addTo(map);
+      let switchMarkersLayer = L.layerGroup().addTo(map);
       let vehicleMapMarker = null;
 
       function makePinIcon(letter, bg) {
@@ -848,15 +831,6 @@
           html: `<div style="width:28px;height:28px;background:${bg};border:3px solid #000;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:13px;box-shadow:2px 2px 0 #000;">${letter}</div>`,
           iconSize: [28, 28],
           iconAnchor: [14, 14]
-        });
-      }
-
-      function makeStopIcon(emoji = '🚉') {
-        return L.divIcon({
-          className: '',
-          html: `<div style="width:22px;height:22px;background:#FFF;border:2.5px solid #000;border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:12px;box-shadow:1.5px 1.5px 0 #000;">${emoji}</div>`,
-          iconSize: [22, 22],
-          iconAnchor: [11, 11]
         });
       }
 
@@ -890,8 +864,6 @@
 
         if (target === 'origin') {
           state.origin = { lat, lng, label };
-          state.currentLat = lat;
-          state.currentLng = lng;
           el.inputOrigin.value = label;
           el.locationPill.textContent = `📍 ${label}`;
           await fetchWeatherForLocation(lat, lng);
@@ -918,9 +890,9 @@
       }
 
       // ============================================================
-      // 7. VEHICLE SVG & VISUAL UPDATER (ALWAYS GREEN BOTTOM BANNER)
+      // 7. VEHICLE SVG & VISUAL UPDATER
       // ============================================================
-      function switchVehicleShape(vehicle, reanalyzeIfReady = false) {
+      function switchVehicleShape(vehicle) {
         state.vehicle = vehicle;
         document.querySelectorAll('.vehicle-btn').forEach((btn) => {
           const active = btn.dataset.vehicle === vehicle;
@@ -935,11 +907,6 @@
         el.shapeTrain.classList.toggle('hidden', vehicle !== 'train');
         el.svgTrainTracks.classList.toggle('hidden', vehicle !== 'train');
 
-        if (reanalyzeIfReady && state.origin && state.dest) {
-          analyzeRoute();
-          return;
-        }
-
         if (state.playbackSamples.length) {
           renderPlaybackAtProgress(state.player.progress);
         } else {
@@ -949,10 +916,7 @@
       }
 
       document.querySelectorAll('.vehicle-btn').forEach((btn) => {
-        btn.addEventListener('click', () => {
-          const hasRoute = Boolean(state.origin && state.dest && (state.timelineSegments.length || !el.planError.classList.contains('hidden')));
-          switchVehicleShape(btn.dataset.vehicle, hasRoute);
-        });
+        btn.addEventListener('click', () => switchVehicleShape(btn.dataset.vehicle));
       });
 
       function updateVisualDisplay(evaluation, labelText) {
@@ -971,10 +935,16 @@
           el.advisoryNote.classList.add('hidden');
         }
 
-        // Bottom Sticky Bar: ALWAYS GREEN (#22C55E) as requested
+        // Full-Width Bottom Sticky Action Banner
         el.readoutBadge.textContent = badgeText;
-        el.readoutBadge.className =
-          'nb-card-sm w-full text-center bg-[#22C55E] text-black font-black text-base sm:text-lg uppercase py-2.5 tracking-wide';
+        el.readoutBadge.classList.remove('bg-[#22C55E]', 'bg-[#FACC15]', 'bg-slate-200', 'text-black');
+        if (side === 'LEFT' || side === 'RIGHT') {
+          el.readoutBadge.classList.add(weather && weather.sunBlockedByClouds ? 'bg-[#FACC15]' : 'bg-[#22C55E]', 'text-black');
+        } else if (side === 'OVERHEAD') {
+          el.readoutBadge.classList.add('bg-[#FACC15]', 'text-black');
+        } else {
+          el.readoutBadge.classList.add('bg-slate-200', 'text-black');
+        }
 
         // Orbiting Celestial Icon
         const R = 130;
@@ -1000,6 +970,7 @@
           el.svgMoonIcon.classList.add('hidden');
         }
 
+        // Paint active vehicle Left & Right zones
         const leftZones = document.querySelectorAll('.zone-left');
         const rightZones = document.querySelectorAll('.zone-right');
         const leftSeats = document.querySelectorAll('.seats-left');
@@ -1051,7 +1022,10 @@
           const res = await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lng}&addressdetails=1`);
           if (!res.ok) return null;
           const data = await res.json();
-          return data.display_name || null;
+          if (data.display_name) {
+            return data.display_name;
+          }
+          return null;
         } catch {
           return null;
         }
@@ -1109,258 +1083,7 @@
       setupAutocomplete(el.inputDest, el.destResults, 'dest', 'dest');
 
       // ============================================================
-      // 9. FREE TRANSIT ROUTING (TRANSITOUS MOTIS + OVERPASS OSM + OSRM)
-      // ============================================================
-      async function fetchTransitousRoute(origin, dest, departureDate, vehicleType) {
-        const modes = vehicleType === 'bus'
-          ? 'BUS'
-          : 'SUBWAY,TRAM,RAIL,REGIONAL_RAIL,HIGHSPEED_RAIL,NIGHT_RAIL,MONORAIL';
-
-        const url =
-          `https://api.transitous.org/api/v1/plan` +
-          `?fromPlace=${origin.lat.toFixed(5)},${origin.lng.toFixed(5)}` +
-          `&toPlace=${dest.lat.toFixed(5)},${dest.lng.toFixed(5)}` +
-          `&time=${encodeURIComponent(departureDate.toISOString())}` +
-          `&transitModes=${modes}`;
-
-        const controller = new AbortController();
-        const tid = setTimeout(() => controller.abort(), 7000);
-        try {
-          const res = await fetch(url, { signal: controller.signal });
-          clearTimeout(tid);
-          if (!res.ok) return null;
-          const data = await res.json();
-          const itineraries = data.itineraries || [];
-          // Require at least one actual transit leg (not pure walking)
-          const valid = itineraries.find((it) =>
-            (it.legs || []).some((l) => l.mode && l.mode !== 'WALK')
-          );
-          if (!valid) return null;
-
-          const steps = [];
-          const fullCoords = [];
-          const stops = [];
-          const lineNames = [];
-          let totalDist = 0;
-
-          for (const leg of (valid.legs || [])) {
-            const pts = leg.legGeometry && leg.legGeometry.points
-              ? decodePolyline(leg.legGeometry.points, leg.legGeometry.precision ?? 7)
-              : [];
-            if (pts.length < 2) continue;
-
-            const geoCoords = pts.map(([lat, lng]) => [lng, lat]);
-            geoCoords.forEach((c) => fullCoords.push(c));
-
-            const legStart = new Date(leg.startTime).getTime();
-            const legEnd = new Date(leg.endTime).getTime();
-            const durSec = Math.max(10, (legEnd - legStart) / 1000 || leg.duration || 60);
-
-            let dist = leg.distance || 0;
-            if (!dist) {
-              for (let i = 0; i < pts.length - 1; i++) {
-                dist += haversineMeters(pts[i][0], pts[i][1], pts[i + 1][0], pts[i + 1][1]);
-              }
-            }
-            totalDist += dist;
-
-            const lineLabel = leg.mode === 'WALK'
-              ? `Walk to ${leg.to?.name || 'stop'}`
-              : `${leg.mode} ${leg.routeShortName || leg.routeLongName || ''}`.trim();
-
-            if (leg.mode !== 'WALK') {
-              lineNames.push(lineLabel);
-              if (leg.from && leg.from.lat) stops.push({ name: leg.from.name || 'Board', lat: leg.from.lat, lng: leg.from.lon });
-              (leg.intermediateStops || []).forEach((s) => {
-                if (s.lat) stops.push({ name: s.name || 'Stop', lat: s.lat, lng: s.lon });
-              });
-              if (leg.to && leg.to.lat) stops.push({ name: leg.to.name || 'Alight', lat: leg.to.lat, lng: leg.to.lon });
-            }
-
-            steps.push({
-              duration: durSec,
-              distance: dist,
-              name: lineLabel,
-              geometry: { coordinates: geoCoords }
-            });
-          }
-
-          if (fullCoords.length < 2) return null;
-          const totalDur = valid.duration || steps.reduce((a, s) => a + s.duration, 0);
-
-          return {
-            source: 'Transitous GTFS',
-            lineSummary: [...new Set(lineNames)].join(' → ') || vehicleType.toUpperCase(),
-            stops,
-            route: {
-              distance: totalDist,
-              duration: totalDur,
-              geometry: { type: 'LineString', coordinates: fullCoords },
-              legs: [{ steps }]
-            }
-          };
-        } catch {
-          clearTimeout(tid);
-          return null;
-        }
-      }
-
-      async function fetchOverpass(ql) {
-        const endpoints = [
-          'https://overpass-api.de/api/interpreter',
-          'https://overpass.kumi.systems/api/interpreter'
-        ];
-        for (const ep of endpoints) {
-          const controller = new AbortController();
-          const tid = setTimeout(() => controller.abort(), 9000);
-          try {
-            const res = await fetch(ep, {
-              method: 'POST',
-              body: 'data=' + encodeURIComponent(ql),
-              signal: controller.signal
-            });
-            clearTimeout(tid);
-            if (!res.ok) continue;
-            return await res.json();
-          } catch {
-            clearTimeout(tid);
-          }
-        }
-        return null;
-      }
-
-      function stitchOsmRelationWays(relElement) {
-        const ways = (relElement.members || [])
-          .filter((m) => m.type === 'way' && m.role !== 'platform' && Array.isArray(m.geometry) && m.geometry.length >= 2)
-          .map((m) => m.geometry.map((p) => [p.lat, p.lon]));
-
-        if (!ways.length) return [];
-        const used = new Array(ways.length).fill(false);
-        const chain = [...ways[0]];
-        used[0] = true;
-
-        for (let step = 1; step < ways.length; step++) {
-          const tail = chain[chain.length - 1];
-          let bestIdx = -1, bestDist = Infinity, reverseBest = false;
-          for (let i = 0; i < ways.length; i++) {
-            if (used[i]) continue;
-            const w = ways[i];
-            const dStart = haversineMeters(tail[0], tail[1], w[0][0], w[0][1]);
-            const dEnd = haversineMeters(tail[0], tail[1], w[w.length - 1][0], w[w.length - 1][1]);
-            if (dStart < bestDist) { bestDist = dStart; bestIdx = i; reverseBest = false; }
-            if (dEnd < bestDist) { bestDist = dEnd; bestIdx = i; reverseBest = true; }
-          }
-          if (bestIdx === -1) break;
-          used[bestIdx] = true;
-          const nextPts = reverseBest ? [...ways[bestIdx]].reverse() : ways[bestIdx];
-          chain.push(...nextPts.slice(1));
-        }
-        return chain;
-      }
-
-      function closestPointIndex(pts, lat, lng) {
-        let bestIdx = 0, bestD = Infinity;
-        for (let i = 0; i < pts.length; i++) {
-          const d = haversineMeters(pts[i][0], pts[i][1], lat, lng);
-          if (d < bestD) { bestD = d; bestIdx = i; }
-        }
-        return { idx: bestIdx, dist: bestD };
-      }
-
-      async function findOsmTransitRoute(origin, dest, vehicleType) {
-        const radius = vehicleType === 'train' ? 3500 : 2000;
-        const routeFilter = vehicleType === 'train'
-          ? '["route"~"subway|light_rail|train|rail|monorail|tram"]'
-          : '["route"="bus"]';
-
-        const ql =
-          `[out:json][timeout:10];` +
-          `rel(around:${radius},${origin.lat.toFixed(5)},${origin.lng.toFixed(5)})${routeFilter}->.rA;` +
-          `rel(around:${radius},${dest.lat.toFixed(5)},${dest.lng.toFixed(5)})${routeFilter}->.rB;` +
-          `rel.rA.rB; out body geom;`;
-
-        const data = await fetchOverpass(ql);
-        const rels = (data && data.elements) ? data.elements.filter((e) => e.type === 'relation') : [];
-
-        for (const rel of rels) {
-          const fullChain = stitchOsmRelationWays(rel);
-          if (fullChain.length < 4) continue;
-
-          const cA = closestPointIndex(fullChain, origin.lat, origin.lng);
-          const cB = closestPointIndex(fullChain, dest.lat, dest.lng);
-          if (cA.dist > radius || cB.dist > radius) continue;
-
-          let slice;
-          if (cA.idx <= cB.idx) slice = fullChain.slice(cA.idx, cB.idx + 1);
-          else slice = fullChain.slice(cB.idx, cA.idx + 1).reverse();
-
-          if (slice.length < 2) continue;
-
-          let totalDist = 0;
-          for (let i = 0; i < slice.length - 1; i++) {
-            totalDist += haversineMeters(slice[i][0], slice[i][1], slice[i + 1][0], slice[i + 1][1]);
-          }
-          if (totalDist < 100) continue;
-
-          const tags = rel.tags || {};
-          const lineName = [tags.ref, tags.name].filter(Boolean).join(' • ') || (vehicleType === 'train' ? 'Metro / Rail Line' : 'Bus Line');
-          const speedMs = tags.route === 'subway' || tags.route === 'light_rail' ? 12.5 : tags.route === 'train' ? 22 : 7.8;
-          const totalDur = Math.max(120, totalDist / speedMs);
-
-          // Extract stops along this slice
-          const stopMembers = (rel.members || []).filter((m) => m.type === 'node' && typeof m.lat === 'number');
-          const stops = [];
-          for (const sm of stopMembers) {
-            const near = closestPointIndex(slice, sm.lat, sm.lon);
-            if (near.dist < 180) {
-              stops.push({ name: sm.role === 'stop' ? 'Station / Stop' : 'Stop', lat: sm.lat, lng: sm.lon });
-            }
-          }
-
-          const geoCoords = slice.map(([lat, lng]) => [lng, lat]);
-          return {
-            source: 'OpenStreetMap Transit',
-            lineSummary: lineName,
-            stops,
-            route: {
-              distance: totalDist,
-              duration: totalDur,
-              geometry: { type: 'LineString', coordinates: geoCoords },
-              legs: [{ steps: [{ duration: totalDur, distance: totalDist, name: lineName, geometry: { coordinates: geoCoords } }] }]
-            }
-          };
-        }
-
-        // No matching route relation connecting A and B. Check if stops/stations even exist nearby:
-        if (vehicleType === 'bus') {
-          const stopQl =
-            `[out:json][timeout:8];` +
-            `(` +
-            `node(around:1800,${origin.lat.toFixed(5)},${origin.lng.toFixed(5)})["highway"="bus_stop"];` +
-            `node(around:1800,${dest.lat.toFixed(5)},${dest.lng.toFixed(5)})["highway"="bus_stop"];` +
-            `); out 10;`;
-          const stopData = await fetchOverpass(stopQl);
-          const stopNodes = (stopData && stopData.elements) || [];
-          return {
-            noDirectLine: true,
-            hasNearbyStops: stopNodes.length >= 2
-          };
-        }
-
-        return { noDirectLine: true, hasNearbyStops: false };
-      }
-
-      async function fetchOsrmCarRoute(origin, dest) {
-        const url = `https://router.project-osrm.org/route/v1/driving/${origin.lng},${origin.lat};${dest.lng},${dest.lat}?overview=full&geometries=geojson&steps=true`;
-        const res = await fetch(url);
-        if (!res.ok) return null;
-        const data = await res.json();
-        if (data.code !== 'Ok' || !data.routes || !data.routes.length) return null;
-        return data.routes[0];
-      }
-
-      // ============================================================
-      // 10. TIMELINE, BLIP SMOOTHING & ANIMATED PLAYBACK
+      // 9. ROUTE BUILDING, TIMELINE & ANIMATED PLAYBACK
       // ============================================================
       function toLocalDatetimeInputValue(date) {
         const pad = (n) => String(n).padStart(2, '0');
@@ -1435,10 +1158,28 @@
         return { lat: last.lat2, lng: last.lng2, roadName: last.roadName };
       }
 
+      function buildSyntheticTrainRoute(origin, dest) {
+        const dist = haversineMeters(origin.lat, origin.lng, dest.lat, dest.lng);
+        const speedMs = 25;
+        const duration = Math.max(180, dist / speedMs);
+        const coords = [];
+        for (let i = 0; i <= 20; i++) {
+          const f = i / 20;
+          coords.push([origin.lng + (dest.lng - origin.lng) * f, origin.lat + (dest.lat - origin.lat) * f]);
+        }
+        return {
+          distance: dist,
+          duration,
+          geometry: { type: 'LineString', coordinates: coords },
+          legs: [{ steps: [{ duration, distance: dist, name: 'Rail Corridor', geometry: { coordinates: coords } }] }]
+        };
+      }
+
       function computeTripAndSamples(route, departureDate) {
         const { microSegments, totalDuration } = buildTimedPolyline(route);
         if (!microSegments.length) throw new Error('Empty route');
 
+        // 1) Dense playback samples (60 steps from 0% to 100%)
         const playbackSamples = [];
         let prevPlaybackSide = null;
         for (let i = 0; i <= 60; i++) {
@@ -1459,6 +1200,7 @@
         }
         state.playbackSamples = playbackSamples;
 
+        // 2) 1-minute timeline buckets with hysteresis & <2 min blip smoothing
         const bucketSec = totalDuration < 240 ? 30 : 60;
         const count = Math.max(1, Math.ceil(totalDuration / bucketSec));
         const buckets = [];
@@ -1530,28 +1272,15 @@
         }));
       }
 
-      function renderTimelineAndMap(route, segments, stops = []) {
+      function renderTimelineAndMap(route, segments) {
         state.timelineSegments = segments;
         el.timelineList.innerHTML = '';
 
         if (routeLayer) map.removeLayer(routeLayer);
-        overlaysLayer.clearLayers();
+        switchMarkersLayer.clearLayers();
         const latlngs = route.geometry.coordinates.map(([lng, lat]) => [lat, lng]);
         routeLayer = L.polyline(latlngs, { color: '#000000', weight: 6, opacity: 0.9 }).addTo(map);
-        L.polyline(latlngs, {
-          color: state.vehicle === 'train' ? '#38BDF8' : '#FACC15',
-          weight: 3,
-          opacity: 1
-        }).addTo(overlaysLayer);
-
-        // Draw Bus Stops / Metro Stations on map
-        const stopEmoji = state.vehicle === 'train' ? '🚇' : '🚏';
-        stops.slice(0, 30).forEach((s) => {
-          L.marker([s.lat, s.lng], { icon: makeStopIcon(stopEmoji) })
-            .bindPopup(`<b>${s.name}</b>`)
-            .addTo(overlaysLayer);
-        });
-
+        L.polyline(latlngs, { color: '#FACC15', weight: 3, opacity: 1 }).addTo(switchMarkersLayer);
         map.fitBounds(routeLayer.getBounds(), { padding: [24, 24] });
 
         const km = (route.distance / 1000).toFixed(1);
@@ -1588,7 +1317,7 @@
 
             L.marker([seg.entryLat, seg.entryLng], { icon: makePinIcon('⚠', '#FACC15') })
               .bindPopup(`<b>Switch to ${seg.side}</b><br>${timeStr} (${roadHint})`)
-              .addTo(overlaysLayer);
+              .addTo(switchMarkersLayer);
           }
 
           const card = document.createElement('button');
@@ -1623,7 +1352,7 @@
       }
 
       // ============================================================
-      // 11. ANIMATION PLAYER LOOP
+      // 10. ANIMATION PLAYER LOOP
       // ============================================================
       function renderPlaybackAtProgress(pct) {
         if (!state.playbackSamples.length) return;
@@ -1691,37 +1420,8 @@
       });
 
       // ============================================================
-      // 12. ANALYZE ROUTE & VEHICLE-CHANGE WARNINGS
+      // 11. ANALYZE ROUTE & GPS HANDLERS
       // ============================================================
-      function clearErrorsAndBanners() {
-        el.planError.classList.add('hidden');
-        el.planErrorText.textContent = '';
-        el.planErrorActions.innerHTML = '';
-        el.transitLineBanner.classList.add('hidden');
-        el.transitLineBanner.textContent = '';
-      }
-
-      function showChangeVehicleAlert(message, options = []) {
-        el.planErrorText.textContent = message;
-        el.planErrorActions.innerHTML = '';
-        options.forEach((opt) => {
-          const b = document.createElement('button');
-          b.type = 'button';
-          b.className = 'nb-btn bg-[#FACC15] text-black text-xs font-black px-2.5 py-1.5 uppercase';
-          b.textContent = opt.label;
-          b.addEventListener('click', opt.onClick);
-          el.planErrorActions.appendChild(b);
-        });
-        el.planError.classList.remove('hidden');
-
-        // Clear stale route from map
-        if (routeLayer) { map.removeLayer(routeLayer); routeLayer = null; }
-        overlaysLayer.clearLayers();
-        if (vehicleMapMarker) { map.removeLayer(vehicleMapMarker); vehicleMapMarker = null; }
-        el.timelineSection.classList.add('hidden');
-        el.playerControls.classList.add('hidden');
-      }
-
       async function resolvePlace(inputEl, key) {
         if (state[key]) return state[key];
         const q = inputEl.value.trim();
@@ -1738,22 +1438,21 @@
 
       async function analyzeRoute() {
         stopPlayback();
-        clearErrorsAndBanners();
+        el.planError.classList.add('hidden');
         el.btnAnalyze.disabled = true;
-        el.btnAnalyze.textContent =
-          state.vehicle === 'car'
-            ? 'Fetching Road Route & Weather...'
-            : `Checking ${state.vehicle === 'train' ? 'Train / Metro' : 'Bus'} Lines & Stations...`;
+        el.btnAnalyze.textContent = 'Fetching Route & Weather...';
 
         try {
           const origin = await resolvePlace(el.inputOrigin, 'origin');
           const dest = await resolvePlace(el.inputDest, 'dest');
           if (!origin || !dest) {
-            showChangeVehicleAlert('Please set both Origin (A) and Destination (B) via search, GPS, or tapping the map.');
+            el.planError.textContent = 'Please set both Origin (A) and Destination (B) via search, GPS, or tapping the map.';
+            el.planError.classList.remove('hidden');
             return;
           }
           if (haversineMeters(origin.lat, origin.lng, dest.lat, dest.lng) < 50) {
-            showChangeVehicleAlert('Origin and Destination are too close together.');
+            el.planError.textContent = 'Origin and Destination are too close together.';
+            el.planError.classList.remove('hidden');
             return;
           }
 
@@ -1764,55 +1463,26 @@
           const departureDate = getSelectedDepartureDate();
           updateWeatherUI(departureDate);
 
-          let selectedRoute = null;
-          let selectedStops = [];
+          let route = null;
+          try {
+            const url = `https://router.project-osrm.org/route/v1/driving/${origin.lng},${origin.lat};${dest.lng},${dest.lat}?overview=full&geometries=geojson&steps=true`;
+            const res = await fetch(url);
+            const data = await res.json();
+            if (data.code === 'Ok' && data.routes && data.routes.length) route = data.routes[0];
+          } catch {}
 
-          if (state.vehicle === 'car') {
-            selectedRoute = await fetchOsrmCarRoute(origin, dest);
-            if (!selectedRoute) {
-              showChangeVehicleAlert('No driving road route found between A and B.');
-              return;
-            }
-          } else {
-            // 1) Try Transitous (real GTFS bus / train / metro schedules & routes)
-            let transitResult = await fetchTransitousRoute(origin, dest, departureDate, state.vehicle);
-
-            // 2) Fallback to OpenStreetMap Overpass transit route relations & stations
-            if (!transitResult) {
-              transitResult = await findOsmTransitRoute(origin, dest, state.vehicle);
-            }
-
-            if (transitResult && transitResult.route) {
-              selectedRoute = transitResult.route;
-              selectedStops = transitResult.stops || [];
-              el.transitLineBanner.textContent =
-                `✅ ${transitResult.source}: Following ${transitResult.lineSummary}`;
-              el.transitLineBanner.classList.remove('hidden');
+          if (!route) {
+            if (state.vehicle === 'train') {
+              route = buildSyntheticTrainRoute(origin, dest);
             } else {
-              // No real Bus or Train/Metro line found! Ask user to change vehicle.
-              if (state.vehicle === 'train') {
-                showChangeVehicleAlert(
-                  '⚠️ No Train or Metro line connects A and B. Please change your vehicle to Bus or Car.',
-                  [
-                    { label: 'Switch to 🚌 Bus', onClick: () => switchVehicleShape('bus', true) },
-                    { label: 'Switch to 🚗 Car', onClick: () => switchVehicleShape('car', true) }
-                  ]
-                );
-              } else {
-                const msg = (transitResult && transitResult.hasNearbyStops)
-                  ? '⚠️ No direct Bus route connects A and B in open transit data (a transfer may be needed, or change vehicle to Car).'
-                  : '⚠️ No Bus route or stops found connecting A and B. Please change your vehicle to Car.';
-                showChangeVehicleAlert(msg, [
-                  { label: 'Switch to 🚗 Car', onClick: () => switchVehicleShape('car', true) },
-                  { label: 'Try 🚆 Train / Metro', onClick: () => switchVehicleShape('train', true) }
-                ]);
-              }
+              el.planError.textContent = 'Could not find a road route between A and B. Try switching to Train or moving pins closer to roads.';
+              el.planError.classList.remove('hidden');
               return;
             }
           }
 
-          const segments = computeTripAndSamples(selectedRoute, departureDate);
-          renderTimelineAndMap(selectedRoute, segments, selectedStops);
+          const segments = computeTripAndSamples(route, departureDate);
+          renderTimelineAndMap(route, segments);
           startPlayback();
         } finally {
           el.btnAnalyze.disabled = false;
@@ -1871,14 +1541,8 @@
       });
 
       el.btnDemoRoute.addEventListener('click', () => {
-        if (state.vehicle === 'train') {
-          // Real Dubai Metro Red Line stations demo
-          state.origin = { lat: 25.1181, lng: 55.2006, label: 'Mall of the Emirates Metro Station, Dubai, UAE' };
-          state.dest = { lat: 25.2014, lng: 55.2696, label: 'Burj Khalifa / Dubai Mall Metro Station, Dubai, UAE' };
-        } else {
-          state.origin = { lat: 24.4764, lng: 54.3212, label: 'Marina Mall, Breakwater, Abu Dhabi, UAE' };
-          state.dest = { lat: 24.4128, lng: 54.4750, label: 'Sheikh Zayed Grand Mosque, Abu Dhabi, UAE' };
-        }
+        state.origin = { lat: 24.4764, lng: 54.3212, label: 'Marina Mall, Breakwater, Abu Dhabi, UAE' };
+        state.dest = { lat: 24.4128, lng: 54.4750, label: 'Sheikh Zayed Grand Mosque, Abu Dhabi, UAE' };
         el.inputOrigin.value = state.origin.label;
         el.inputDest.value = state.dest.label;
         el.locationPill.textContent = `📍 ${state.origin.label}`;
@@ -1887,7 +1551,7 @@
       });
 
       // ============================================================
-      // 13. INITIALIZATION
+      // 12. INITIALIZATION
       // ============================================================
       el.inputDatetime.value = toLocalDatetimeInputValue(new Date());
 
