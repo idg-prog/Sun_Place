@@ -217,7 +217,7 @@
           <label for="input-origin" class="text-xs font-black uppercase">A • Origin</label>
           <button id="btn-use-gps" type="button"
             class="text-xs font-black bg-[#FACC15] border-2 border-black px-2 py-0.5 hover:bg-yellow-300">
-            📍 Use My GPS
+            📍 Use My GPS (A)
           </button>
         </div>
         <input id="input-origin" type="text" autocomplete="off"
@@ -850,6 +850,7 @@
         el.btnMapPickOrigin.classList.toggle('bg-white', target !== 'origin');
         el.btnMapPickDest.classList.toggle('bg-[#FEF3C7]', target === 'dest');
         el.btnMapPickDest.classList.toggle('bg-white', target !== 'dest');
+        el.btnUseGps.textContent = target === 'origin' ? '📍 Use My GPS (A)' : '📍 Use My GPS (B)';
       }
 
       el.btnMapPickOrigin.addEventListener('click', () => setMapPickTarget('origin'));
@@ -872,6 +873,7 @@
         } else {
           state.dest = { lat, lng, label };
           el.inputDest.value = label;
+          setMapPickTarget('origin');
         }
       });
 
@@ -1060,6 +1062,9 @@
                     el.locationPill.textContent = `📍 ${label}`;
                     await fetchWeatherForLocation(lat, lng);
                     updateWeatherUI(getSelectedDepartureDate());
+                    setMapPickTarget('dest');
+                  } else {
+                    setMapPickTarget('origin');
                   }
                 });
                 dropdownEl.appendChild(btn);
@@ -1173,7 +1178,6 @@
         const { microSegments, totalDuration } = buildTimedPolyline(route);
         if (!microSegments.length) throw new Error('Empty route');
 
-        // 1) Dense playback samples (60 steps from 0% to 100%)
         const playbackSamples = [];
         let prevPlaybackSide = null;
         for (let i = 0; i <= 60; i++) {
@@ -1194,7 +1198,6 @@
         }
         state.playbackSamples = playbackSamples;
 
-        // 2) 1-minute timeline buckets with hysteresis & <2 min blip smoothing
         const bucketSec = totalDuration < 240 ? 30 : 60;
         const count = Math.max(1, Math.ceil(totalDuration / bucketSec));
         const buckets = [];
@@ -1499,37 +1502,42 @@
       });
 
       el.btnUseGps.addEventListener('click', () => {
+        const target = state.mapPickTarget; // 'origin' (A) or 'dest' (B)
         el.btnUseGps.textContent = 'Locating...';
-        const useFallback = async () => {
-          state.origin = { lat: DEFAULT_COORDS.lat, lng: DEFAULT_COORDS.lng, label: DEFAULT_COORDS.name };
-          state.currentLat = DEFAULT_COORDS.lat;
-          state.currentLng = DEFAULT_COORDS.lng;
-          el.inputOrigin.value = DEFAULT_COORDS.name;
-          el.locationPill.textContent = `📍 ${DEFAULT_COORDS.name}`;
-          setMapPin('origin', DEFAULT_COORDS.lat, DEFAULT_COORDS.lng);
-          map.setView([DEFAULT_COORDS.lat, DEFAULT_COORDS.lng], 12);
-          await fetchWeatherForLocation(DEFAULT_COORDS.lat, DEFAULT_COORDS.lng);
-          updateWeatherUI(getSelectedDepartureDate());
-          el.btnUseGps.textContent = '📍 Use My GPS';
-        };
-        if (!navigator.geolocation) return useFallback();
-        navigator.geolocation.getCurrentPosition(
-          async (pos) => {
-            const { latitude: lat, longitude: lng } = pos.coords;
-            state.currentLat = lat;
-            state.currentLng = lng;
-            const rev = await nominatimReverse(lat, lng);
-            const label = rev || `GPS (${lat.toFixed(4)}, ${lng.toFixed(4)})`;
+
+        const applyGpsCoords = async (lat, lng, fallbackName = null) => {
+          state.currentLat = lat;
+          state.currentLng = lng;
+          const rev = fallbackName || (await nominatimReverse(lat, lng));
+          const label = rev || `GPS (${lat.toFixed(4)}, ${lng.toFixed(4)})`;
+
+          if (target === 'origin') {
             state.origin = { lat, lng, label };
             el.inputOrigin.value = label;
             el.locationPill.textContent = `📍 ${label}`;
             setMapPin('origin', lat, lng);
-            map.setView([lat, lng], 14);
+            map.setView([lat, lng], fallbackName ? 12 : 14);
             await fetchWeatherForLocation(lat, lng);
             updateWeatherUI(getSelectedDepartureDate());
-            el.btnUseGps.textContent = '📍 Use My GPS';
-          },
-          useFallback,
+            // Automatically switch to Point B for next GPS click or map tap
+            setMapPickTarget('dest');
+          } else {
+            state.dest = { lat, lng, label };
+            el.inputDest.value = label;
+            setMapPin('dest', lat, lng);
+            map.setView([lat, lng], fallbackName ? 12 : 14);
+            // Switch back to Point A
+            setMapPickTarget('origin');
+          }
+        };
+
+        if (!navigator.geolocation) {
+          applyGpsCoords(DEFAULT_COORDS.lat, DEFAULT_COORDS.lng, DEFAULT_COORDS.name);
+          return;
+        }
+        navigator.geolocation.getCurrentPosition(
+          (pos) => applyGpsCoords(pos.coords.latitude, pos.coords.longitude),
+          () => applyGpsCoords(DEFAULT_COORDS.lat, DEFAULT_COORDS.lng, DEFAULT_COORDS.name),
           { enableHighAccuracy: true, timeout: 8000 }
         );
       });
